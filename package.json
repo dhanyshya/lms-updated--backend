@@ -17,7 +17,10 @@
     "pg": "*"
   },
   "devDependencies": {
+    "@types/node": "^25.0.7",
     "nodemon": "*",
-    "prisma": "^7.2.0"
+    "prisma": "^7.2.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.3"
   }
 }
