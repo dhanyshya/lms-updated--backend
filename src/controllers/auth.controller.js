@@ -49,12 +49,15 @@ exports.login = async (req, res) => {
             return res.status(401).json({ message: 'Invalid credentials' });
         }
 
+        // REMOVED strict admin check here to allow student login on their app
+
         res.json({
             message: 'Login successful',
             user: {
                 id: user.id,
                 email: user.email,
-                name: user.name
+                name: user.name,
+                role: user.role
             }
         });
     } catch (err) {

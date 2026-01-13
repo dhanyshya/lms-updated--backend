@@ -13,5 +13,6 @@ model User {
   name     String
   age      Int
   address  String
+  role     String   @default("student")
   createdAt DateTime @default(now())
 }
