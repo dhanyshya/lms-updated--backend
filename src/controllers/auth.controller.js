@@ -83,3 +83,17 @@ exports.checkEmail = async (req, res) => {
         res.status(500).json({ message: 'Server error' });
     }
 };
+
+exports.updateRole = async (req, res) => {
+    const { email, role } = req.body;
+    try {
+        const user = await prisma.user.update({
+            where: { email },
+            data: { role },
+        });
+        res.json({ message: 'Role updated successfully', user });
+    } catch (error) {
+        console.error('Update role error:', error);
+        res.status(500).json({ message: 'Server error', error: error.message });
+    }
+};

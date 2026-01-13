@@ -16,4 +16,8 @@ app.get('/', (req, res) => {
     res.send('LMS Backend is running');
 });
 
+app.get('/ping', (req, res) => {
+    res.json({ pong: true, version: '1.1' });
+});
+
 module.exports = app;
