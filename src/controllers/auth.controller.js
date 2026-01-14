@@ -33,10 +33,22 @@ exports.signup = async (req, res) => {
                 name,
                 age: parseInt(age),
                 address,
-                otp: otp,
-                otpExpires: otpExpires,
                 isVerified: false
             },
+        });
+
+        // Create OTP token in Token table (upsert in case token record exists)
+        await prisma.token.upsert({
+            where: { userId: newUser.id },
+            update: {
+                otp,
+                otpExpires
+            },
+            create: {
+                userId: newUser.id,
+                otp,
+                otpExpires
+            }
         });
 
         await transporter.sendMail({
@@ -58,13 +70,30 @@ exports.verifyOtp = async (req, res) => {
     try {
         const user = await prisma.user.findUnique({ where: { email } });
 
-        if (!user || user.otp !== otp || user.otpExpires < new Date()) {
+        if (!user) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+
+        // Find valid OTP token
+        const tokenRecord = await prisma.token.findUnique({
+            where: {
+                userId: user.id
+            }
+        });
+
+        if (!tokenRecord || tokenRecord.otp !== otp || tokenRecord.otpExpires < new Date()) {
             return res.status(400).json({ message: 'Invalid or expired OTP' });
         }
 
+        // Mark user as verified and clear the OTP
         await prisma.user.update({
             where: { email },
-            data: { isVerified: true, otp: null, otpExpires: null },
+            data: { isVerified: true },
+        });
+
+        await prisma.token.update({
+            where: { userId: user.id },
+            data: { otp: null, otpExpires: null }
         });
 
         res.json({ message: 'Email verified successfully' });
@@ -209,6 +238,87 @@ exports.completeProfile = async (req, res) => {
         res.json({ message: 'Profile updated successfully', user });
     } catch (error) {
         console.error('Complete profile error:', error);
+        res.status(500).json({ message: 'Server error', error: error.message });
+    }
+};
+
+exports.requestPasswordReset = async (req, res) => {
+    const { email } = req.body;
+    try {
+        const user = await prisma.user.findUnique({ where: { email } });
+
+        if (!user) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+
+        const resetToken = Math.floor(100000 + Math.random() * 900000).toString();
+        const resetTokenExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 mins
+
+        // Create RESET token in Token table (upsert in case token record exists)
+        await prisma.token.upsert({
+            where: { userId: user.id },
+            update: {
+                resetToken,
+                resetTokenExpires
+            },
+            create: {
+                userId: user.id,
+                resetToken,
+                resetTokenExpires
+            }
+        });
+
+        await transporter.sendMail({
+            from: process.env.EMAIL_USER,
+            to: email,
+            subject: 'Password Reset Code',
+            text: `Your password reset code is ${resetToken}. This code will expire in 10 minutes.`,
+        });
+
+        res.json({ message: 'Reset code sent to email' });
+    } catch (error) {
+        console.error('Request password reset error:', error);
+        res.status(500).json({ message: 'Server error', error: error.message });
+    }
+};
+
+exports.resetPassword = async (req, res) => {
+    const { email, resetToken, newPassword } = req.body;
+    try {
+        const user = await prisma.user.findUnique({ where: { email } });
+
+        if (!user) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+
+        // Find valid RESET token
+        const tokenRecord = await prisma.token.findFirst({
+            where: {
+                userId: user.id,
+                resetToken: resetToken,
+                resetTokenExpires: { gte: new Date() }
+            }
+        });
+
+        if (!tokenRecord) {
+            return res.status(400).json({ message: 'Invalid or expired reset code' });
+        }
+
+        const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+        // Update password and delete token
+        await prisma.user.update({
+            where: { email },
+            data: { password: hashedPassword },
+        });
+
+        await prisma.token.delete({
+            where: { id: tokenRecord.id }
+        });
+
+        res.json({ message: 'Password reset successfully' });
+    } catch (error) {
+        console.error('Reset password error:', error);
         res.status(500).json({ message: 'Server error', error: error.message });
     }
 };
