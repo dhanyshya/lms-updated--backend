@@ -14,10 +14,29 @@ model User {
   age      Int?
   address  String?
   role     String   @default("student")
-  otp      String?
-  otpExpires DateTime?
-
-  isVerified Boolean @default(false)
   createdAt DateTime @default(now())
   lastLogin DateTime @default(now())
+  token     Token?
+}
+
+model Token {
+  id                Int      @id @default(autoincrement())
+  userId            Int      @unique
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  otp               String?
+  otpExpires        DateTime?
+  resetToken        String?
+  resetTokenExpires DateTime?
+  createdAt         DateTime @default(now())
+}
+
+model SubscriptionPlan {
+  id          Int      @id @default(autoincrement())
+  name        String
+  price       String
+  cycle       String
+  description String
+  features    String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }

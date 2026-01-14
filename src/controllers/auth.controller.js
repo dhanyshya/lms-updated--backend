@@ -26,17 +26,28 @@ exports.signup = async (req, res) => {
         const otp = Math.floor(100000 + Math.random() * 900000).toString();
         const otpExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 mins
 
-        const newUser = await prisma.user.create({
-            data: {
-                email,
-                password: hashedPassword,
-                name,
-                age: parseInt(age),
-                address,
-                otp: otp,
-                otpExpires: otpExpires,
-                isVerified: false
-            },
+        // Transaction to create user and token record
+        const newUser = await prisma.$transaction(async (prisma) => {
+            const user = await prisma.user.create({
+                data: {
+                    email,
+                    password: hashedPassword,
+                    name,
+                    age: parseInt(age),
+                    address,
+                    isVerified: false
+                },
+            });
+
+            await prisma.token.create({
+                data: {
+                    userId: user.id,
+                    otp,
+                    otpExpires
+                }
+            });
+
+            return user;
         });
 
         await transporter.sendMail({
@@ -56,16 +67,32 @@ exports.signup = async (req, res) => {
 exports.verifyOtp = async (req, res) => {
     const { email, otp } = req.body;
     try {
-        const user = await prisma.user.findUnique({ where: { email } });
+        const user = await prisma.user.findUnique({
+            where: { email },
+            include: { token: true } // Include token relation
+        });
 
-        if (!user || user.otp !== otp || user.otpExpires < new Date()) {
+        if (!user) {
+            return res.status(400).json({ message: 'User not found' });
+        }
+
+        const tokenRecord = user.token;
+
+        if (!tokenRecord || tokenRecord.otp !== otp || tokenRecord.otpExpires < new Date()) {
             return res.status(400).json({ message: 'Invalid or expired OTP' });
         }
 
-        await prisma.user.update({
-            where: { email },
-            data: { isVerified: true, otp: null, otpExpires: null },
-        });
+        // Verify user and clear OTP
+        await prisma.$transaction([
+            prisma.user.update({
+                where: { email },
+                data: { isVerified: true },
+            }),
+            prisma.token.update({
+                where: { userId: user.id },
+                data: { otp: null, otpExpires: null }
+            })
+        ]);
 
         res.json({ message: 'Email verified successfully' });
     } catch (error) {
