@@ -51,6 +51,12 @@ exports.login = async (req, res) => {
 
         // REMOVED strict admin check here to allow student login on their app
 
+        // Update lastLogin
+        await prisma.user.update({
+            where: { id: user.id },
+            data: { lastLogin: new Date() }
+        });
+
         res.json({
             message: 'Login successful',
             user: {
