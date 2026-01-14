@@ -13,9 +13,12 @@ const userRoutes = require('./routes/user.routes');
 
 app.use('/auth', authRoutes);
 app.use('/users', userRoutes);
+const subscriptionRoutes = require('./routes/subscription.routes');
+app.use('/subscriptions', subscriptionRoutes);
 
 app.get('/', (req, res) => {
     res.send('LMS Backend is running');
 });
 
 module.exports = app;
+// Trigger restart for Token refactor update
