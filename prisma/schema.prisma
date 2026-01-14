@@ -16,6 +16,8 @@ model User {
   role     String   @default("student")
   otp      String?
   otpExpires DateTime?
+
   isVerified Boolean @default(false)
   createdAt DateTime @default(now())
+  lastLogin DateTime @default(now())
 }

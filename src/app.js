@@ -9,15 +9,13 @@ app.use(express.json());
 
 // Routes
 const authRoutes = require('./routes/auth.routes');
+const userRoutes = require('./routes/user.routes');
 
 app.use('/auth', authRoutes);
+app.use('/users', userRoutes);
 
 app.get('/', (req, res) => {
     res.send('LMS Backend is running');
-});
-
-app.get('/ping', (req, res) => {
-    res.json({ pong: true, version: '1.1' });
 });
 
 module.exports = app;
