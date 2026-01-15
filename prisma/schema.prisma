@@ -15,10 +15,12 @@ model User {
   address  String?
   role     String   @default("student")
 
+
   isVerified Boolean @default(false)
   createdAt DateTime @default(now())
   lastLogin DateTime @default(now())
   token     Token?
+  academicProfile UserAcademicProfile?
   academicProfile UserAcademicProfile?
 }
 
