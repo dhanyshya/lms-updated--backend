@@ -243,6 +243,12 @@ exports.googleAuth = async (req, res) => {
             });
         }
 
+        // Update lastLogin for Google Auth to appear as Active
+        await prisma.user.update({
+            where: { email },
+            data: { lastLogin: new Date() }
+        });
+
         const requiresOnboarding = user.age === 0 || user.address === '';
 
         res.json({
@@ -356,6 +362,42 @@ exports.resetPassword = async (req, res) => {
 
     } catch (error) {
         console.error('Reset password error:', error);
+        res.status(500).json({ message: 'Server error', error: error.message });
+    }
+};
+
+
+/* ===================== LOGOUT ===================== */
+exports.logout = async (req, res) => {
+    const { email } = req.body;
+
+    if (!email) {
+        return res.status(400).json({ message: 'Email is required for logout' });
+    }
+
+    try {
+        // Find user
+        const user = await prisma.user.findUnique({
+            where: { email },
+        });
+
+        if (!user) {
+            // Even if user not found, returning success is safer for security/idempotency
+            return res.json({ message: 'Logout successful' });
+        }
+
+        // Set lastLogin to 1 hour ago to ensure they are NOT counted as active (5 min window)
+        const pastDate = new Date(Date.now() - 60 * 60 * 1000);
+
+        await prisma.user.update({
+            where: { email },
+            data: { lastLogin: pastDate }
+        });
+
+        res.json({ message: 'Logout successful' });
+
+    } catch (error) {
+        console.error('Logout error:', error);
         res.status(500).json({ message: 'Server error', error: error.message });
     }
 };

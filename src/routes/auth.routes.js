@@ -11,5 +11,6 @@ router.post('/complete-profile', authController.completeProfile);
 router.post('/verify-otp', authController.verifyOtp);
 router.post('/request-password-reset', authController.requestPasswordReset);
 router.post('/reset-password', authController.resetPassword);
+router.post('/logout', authController.logout);
 
 module.exports = router;

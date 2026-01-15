@@ -41,7 +41,12 @@ const getUserStats = async (req, res) => {
         // Let's matching both for safety or use case-insensitive if possible, but distinct count is okay.
         // Schema default is "student".
         const studentCount = await prisma.user.count({
-            where: { role: 'student' }
+            where: {
+                role: {
+                    equals: 'student',
+                    mode: 'insensitive'
+                }
+            }
         });
 
         // Count users active in the last 5 minutes for "Live" status
