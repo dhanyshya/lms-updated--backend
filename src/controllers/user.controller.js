@@ -134,8 +134,48 @@ const deleteUser = async (req, res) => {
     }
 };
 
+// Update user profile (name, age, address)
+const updateUserProfile = async (req, res) => {
+    const { userId, name, age, address } = req.body;
+
+    try {
+        if (!userId) {
+            return res.status(400).json({ message: 'User ID is required' });
+        }
+
+        // Build update data object with only provided fields
+        const updateData = {};
+        if (name !== undefined) updateData.name = name;
+        if (age !== undefined) updateData.age = age ? parseInt(age) : null;
+        if (address !== undefined) updateData.address = address;
+
+        const updatedUser = await prisma.user.update({
+            where: { id: parseInt(userId) },
+            data: updateData,
+            select: {
+                id: true,
+                email: true,
+                name: true,
+                age: true,
+                address: true,
+                role: true
+            }
+        });
+
+        res.json({
+            message: 'Profile updated successfully',
+            user: updatedUser
+        });
+
+    } catch (error) {
+        console.error('Update profile error:', error);
+        res.status(500).json({ message: 'Server error', error: error.message });
+    }
+};
+
 module.exports = {
     getAllUsers,
     getUserStats,
-    deleteUser
+    deleteUser,
+    updateUserProfile
 };

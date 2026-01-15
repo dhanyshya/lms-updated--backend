@@ -14,7 +14,10 @@ const userRoutes = require('./routes/user.routes');
 app.use('/auth', authRoutes);
 app.use('/users', userRoutes);
 const subscriptionRoutes = require('./routes/subscription.routes');
+const academicProfileRoutes = require('./routes/academicProfile.routes');
+
 app.use('/subscriptions', subscriptionRoutes);
+app.use('/academic-profile', academicProfileRoutes);
 
 app.get('/', (req, res) => {
     res.send('LMS Backend is running');
