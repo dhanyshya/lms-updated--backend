@@ -100,7 +100,22 @@ exports.verifyOtp = async (req, res) => {
             })
         ]);
 
-        res.json({ message: 'Email verified successfully' });
+        // Update lastLogin for the user
+        await prisma.user.update({
+            where: { email },
+            data: { lastLogin: new Date() }
+        });
+
+        // Return complete user object for auto-login
+        res.json({
+            message: 'Email verified successfully',
+            user: {
+                id: user.id,
+                email: user.email,
+                name: user.name,
+                role: user.role
+            }
+        });
 
     } catch (error) {
         console.error('Verify OTP error:', error);
