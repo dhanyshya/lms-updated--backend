@@ -49,25 +49,28 @@ const getUserStats = async (req, res) => {
             }
         });
 
-        // Count users active in the last 5 minutes for "Live" status
-        const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
+        // Count users active in the last 1 minute for "Live" status (Excluding Admins)
+        const oneMinuteAgo = new Date(Date.now() - 1 * 60 * 1000);
         const activeUsers = await prisma.user.findMany({
             where: {
                 lastLogin: {
-                    gte: fiveMinutesAgo
+                    gte: oneMinuteAgo
+                },
+                role: {
+                    not: 'admin' // Exclude admins
                 }
             },
             select: {
                 id: true,
-                email: true
+                role: true
             }
         });
 
         const activeCount = activeUsers.length;
-        // Return IDs if needed by frontend
-        const activeUserIds = activeUsers.map(u => u.id);
+        // Count active students specifically
+        const activeStudentCount = activeUsers.filter(u => u.role.toLowerCase() === 'student').length;
 
-        res.json({ count, studentCount, activeCount, activeUserIds });
+        res.json({ count, studentCount, activeCount, activeStudentCount });
     } catch (error) {
         console.error("Error in getUserStats:", error);
         res.status(500).json({ error: 'Error fetching user stats', details: error.message });
@@ -178,9 +181,81 @@ const updateUserProfile = async (req, res) => {
     }
 };
 
+// Get class-wise user stats for graph
+const getClassWiseStats = async (req, res) => {
+    try {
+        const stats = {
+            "Class 1–5": 0,
+            "Class 6–8": 0,
+            "Class 9–10": 0,
+            "Class 11–12": 0,
+            "Competitive Exams": 0
+        };
+
+        const profiles = await prisma.userAcademicProfile.findMany({
+            select: {
+                classLevel: true,
+                examType: true
+            }
+        });
+
+        const competitiveExams = ['neet', 'jee', 'banking', 'upsc'];
+
+        profiles.forEach(p => {
+            // Check for competitive exams first
+            if (p.examType && competitiveExams.includes(p.examType.toLowerCase())) {
+                stats["Competitive Exams"]++;
+            }
+            // Then check class levels
+            else if (p.classLevel) {
+                if (p.classLevel >= 1 && p.classLevel <= 5) stats["Class 1–5"]++;
+                else if (p.classLevel >= 6 && p.classLevel <= 8) stats["Class 6–8"]++;
+                else if (p.classLevel >= 9 && p.classLevel <= 10) stats["Class 9–10"]++;
+                else if (p.classLevel >= 11 && p.classLevel <= 12) stats["Class 11–12"]++;
+            }
+        });
+
+        // Format for frontend graph series
+        // Categories: ["Class 1–5", "Class 6–8", "Class 9–10", "Class 11–12", "Competitive Exams"]
+        const data = [
+            stats["Class 1–5"],
+            stats["Class 6–8"],
+            stats["Class 9–10"],
+            stats["Class 11–12"],
+            stats["Competitive Exams"]
+        ];
+
+        res.json({ series: [{ name: "Users", data }] });
+
+    } catch (error) {
+        console.error("Error in getClassWiseStats:", error);
+        res.status(500).json({ error: 'Error fetching class-wise stats', details: error.message });
+    }
+};
+
+// Update active status (Heartbeat)
+const updateActiveStatus = async (req, res) => {
+    const { userId } = req.body;
+    try {
+        if (!userId) return res.status(400).json({ message: "User ID required" });
+
+        await prisma.user.update({
+            where: { id: parseInt(userId) },
+            data: { lastLogin: new Date() }
+        });
+
+        res.json({ message: "Active status updated" });
+    } catch (error) {
+        // console.error("Heartbeat error:", error); // Silence logs to avoid spam
+        res.status(500).json({ message: "Error updating status" });
+    }
+};
+
 module.exports = {
     getAllUsers,
     getUserStats,
     deleteUser,
-    updateUserProfile
+    updateUserProfile,
+    getClassWiseStats,
+    updateActiveStatus
 };
