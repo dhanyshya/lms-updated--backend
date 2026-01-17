@@ -10,7 +10,7 @@ const transporter = nodemailer.createTransport({
     },
 });
 
-/* ===================== SIGNUP ===================== */
+/*  SIGNUP  */
 exports.signup = async (req, res) => {
     const { email, password, name, age, address } = req.body;
 
@@ -69,7 +69,7 @@ exports.signup = async (req, res) => {
     }
 };
 
-/* ===================== VERIFY OTP ===================== */
+/*  VERIFY OTP  */
 exports.verifyOtp = async (req, res) => {
     const { email, otp } = req.body;
 
@@ -123,7 +123,7 @@ exports.verifyOtp = async (req, res) => {
     }
 };
 
-/* ===================== LOGIN ===================== */
+/*  LOGIN  */
 exports.login = async (req, res) => {
     const { email, password } = req.body;
 
@@ -189,7 +189,7 @@ exports.login = async (req, res) => {
     }
 };
 
-/* ===================== CHECK EMAIL ===================== */
+/*  CHECK EMAIL  */
 exports.checkEmail = async (req, res) => {
     const { email } = req.body;
 
@@ -210,7 +210,7 @@ exports.checkEmail = async (req, res) => {
     }
 };
 
-/* ===================== UPDATE ROLE ===================== */
+/*  UPDATE ROLE  */
 exports.updateRole = async (req, res) => {
     const { email, role } = req.body;
 
@@ -228,7 +228,7 @@ exports.updateRole = async (req, res) => {
     }
 };
 
-/* ===================== GOOGLE AUTH ===================== */
+/*  GOOGLE AUTH  */
 exports.googleAuth = async (req, res) => {
     const { email, name } = req.body;
 
@@ -283,7 +283,7 @@ exports.googleAuth = async (req, res) => {
     }
 };
 
-/* ===================== COMPLETE PROFILE ===================== */
+/*  COMPLETE PROFILE  */
 exports.completeProfile = async (req, res) => {
     const { email, age, address } = req.body;
 
@@ -304,7 +304,7 @@ exports.completeProfile = async (req, res) => {
     }
 };
 
-/* ===================== REQUEST PASSWORD RESET ===================== */
+/*  REQUEST PASSWORD RESET  */
 exports.requestPasswordReset = async (req, res) => {
     const { email } = req.body;
 
@@ -339,7 +339,7 @@ exports.requestPasswordReset = async (req, res) => {
     }
 };
 
-/* ===================== RESET PASSWORD ===================== */
+/*  RESET PASSWORD  */
 exports.resetPassword = async (req, res) => {
     const { email, resetToken, newPassword } = req.body;
 
@@ -382,7 +382,7 @@ exports.resetPassword = async (req, res) => {
 };
 
 
-/* ===================== LOGOUT ===================== */
+/*  LOGOUT  */
 exports.logout = async (req, res) => {
     const { email } = req.body;
 

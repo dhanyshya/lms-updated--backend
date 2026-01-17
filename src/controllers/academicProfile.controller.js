@@ -1,6 +1,6 @@
 const prisma = require('../config/prisma');
 
-/* ===================== CREATE/UPDATE ACADEMIC PROFILE ===================== */
+/* CREATE/UPDATE ACADEMIC PROFILE */
 exports.saveAcademicProfile = async (req, res) => {
     const { userId, classLevel, board, state, medium, examType } = req.body;
 
@@ -50,7 +50,7 @@ exports.saveAcademicProfile = async (req, res) => {
     }
 };
 
-/* ===================== GET ACADEMIC PROFILE ===================== */
+/*  GET ACADEMIC PROFILE */
 exports.getAcademicProfile = async (req, res) => {
     const { userId } = req.params;
 
@@ -71,7 +71,7 @@ exports.getAcademicProfile = async (req, res) => {
     }
 };
 
-/* ===================== UPDATE CLASS LEVEL ===================== */
+/*   UPDATE CLASS LEVEL  */
 exports.updateClassLevel = async (req, res) => {
     const { userId, classLevel } = req.body;
 
@@ -100,7 +100,7 @@ exports.updateClassLevel = async (req, res) => {
     }
 };
 
-/* ===================== UPDATE BOARD SELECTION ===================== */
+/*  UPDATE BOARD SELECTION  */
 exports.updateBoardSelection = async (req, res) => {
     const { userId, board, state, medium } = req.body;
 
@@ -135,7 +135,7 @@ exports.updateBoardSelection = async (req, res) => {
     }
 };
 
-/* ===================== UPDATE EXAM TYPE ===================== */
+/*  UPDATE EXAM TYPE  */
 exports.updateExamType = async (req, res) => {
     const { userId, examType } = req.body;
 
@@ -164,7 +164,7 @@ exports.updateExamType = async (req, res) => {
     }
 };
 
-/* ===================== UPDATE STATE AND MEDIUM ===================== */
+/*  UPDATE STATE AND MEDIUM  */
 exports.updateStateAndMedium = async (req, res) => {
     const { userId, state, medium } = req.body;
 

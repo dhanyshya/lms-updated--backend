@@ -10,7 +10,7 @@ async function testBoardEndpoint() {
         console.log('Users found:', users);
 
         if (users.length === 0) {
-            console.log('❌ No users found! You need to create a user first.');
+            console.log(' No users found! You need to create a user first.');
             return;
         }
 
@@ -34,10 +34,10 @@ async function testBoardEndpoint() {
             }
         });
 
-        console.log('✅ Success! Profile:', profile);
+        console.log(' Success! Profile:', profile);
 
     } catch (error) {
-        console.error('❌ Error:', error.message);
+        console.error(' Error:', error.message);
         if (error.meta) {
             console.error('Meta:', error.meta);
         }

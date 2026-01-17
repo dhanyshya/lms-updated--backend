@@ -15,24 +15,24 @@ async function testAcademicProfile() {
                 board: 'CBSE'
             }
         });
-        console.log('✓ Profile created/updated:', JSON.stringify(profile, null, 2));
+        console.log(' Profile created/updated:', JSON.stringify(profile, null, 2));
 
         // Test 2: Read it back
         console.log('\n2. Reading profile back...');
         const readProfile = await prisma.userAcademicProfile.findUnique({
             where: { userId: 1 }
         });
-        console.log('✓ Profile found:', JSON.stringify(readProfile, null, 2));
+        console.log(' Profile found:', JSON.stringify(readProfile, null, 2));
 
         // Test 3: Count records
         console.log('\n3. Counting total profiles...');
         const count = await prisma.userAcademicProfile.count();
-        console.log('✓ Total profiles in database:', count);
+        console.log(' Total profiles in database:', count);
 
-        console.log('\n✅ All tests passed! Database is working correctly.');
+        console.log('\n All tests passed! Database is working correctly.');
 
     } catch (error) {
-        console.error('\n❌ Error:', error.message);
+        console.error('\n Error:', error.message);
         console.error('Full error:', error);
     } finally {
         await prisma.$disconnect();
