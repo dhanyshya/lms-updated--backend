@@ -4,6 +4,7 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 model User {
@@ -20,7 +21,6 @@ model User {
   createdAt DateTime @default(now())
   lastLogin DateTime @default(now())
   token     Token?
-  academicProfile UserAcademicProfile?
   academicProfile UserAcademicProfile?
 }
 
