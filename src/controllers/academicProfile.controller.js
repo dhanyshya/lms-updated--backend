@@ -1,8 +1,9 @@
 const prisma = require('../config/prisma');
 
 /* CREATE/UPDATE ACADEMIC PROFILE */
+/* CREATE/UPDATE ACADEMIC PROFILE */
 exports.saveAcademicProfile = async (req, res) => {
-    const { userId, classLevel, board, state, medium, examType } = req.body;
+    const { userId, classLevel, board, state, medium, examType, schoolName } = req.body;
 
     try {
         // Validate required fields
@@ -19,6 +20,23 @@ exports.saveAcademicProfile = async (req, res) => {
             return res.status(404).json({ message: 'User not found' });
         }
 
+        // Determine target role based on input
+        let targetRole = null;
+        if (examType) {
+            // If exam type is provided (e.g. NEET, JEE), they are an Aspirant
+            targetRole = 'aspirant';
+        } else if (classLevel) {
+            targetRole = 'student';
+        }
+
+        // If a role change is implied, update the User record first
+        if (targetRole) {
+            await prisma.user.update({
+                where: { id: parseInt(userId) },
+                data: { role: targetRole }
+            });
+        }
+
         // Create or update academic profile
         const academicProfile = await prisma.userAcademicProfile.upsert({
             where: { userId: parseInt(userId) },
@@ -28,6 +46,7 @@ exports.saveAcademicProfile = async (req, res) => {
                 state: state || null,
                 medium: medium || null,
                 examType: examType || null,
+                schoolName: schoolName === undefined ? undefined : (schoolName || null)
             },
             create: {
                 userId: parseInt(userId),
@@ -36,6 +55,7 @@ exports.saveAcademicProfile = async (req, res) => {
                 state: state || null,
                 medium: medium || null,
                 examType: examType || null,
+                schoolName: schoolName || null
             }
         });
 

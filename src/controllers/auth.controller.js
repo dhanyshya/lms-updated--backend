@@ -11,13 +11,25 @@ const transporter = nodemailer.createTransport({
 });
 
 /*  SIGNUP  */
+/*  SIGNUP  */
 exports.signup = async (req, res) => {
-    const { email, password, name, age, address } = req.body;
+    const { email, password, name, age, gender, phone, category, schoolName, state, district, pincode } = req.body;
 
     try {
-        const existingUser = await prisma.user.findUnique({
-            where: { email },
-        });
+        let existingUser;
+        // Retry logic for cold starts (3 attempts, 2s delay)
+        for (let i = 0; i < 3; i++) {
+            try {
+                existingUser = await prisma.user.findUnique({
+                    where: { email },
+                });
+                break; // Success, exit loop
+            } catch (err) {
+                console.log(`DB Connection attempt ${i + 1} failed: ${err.message}`);
+                if (i === 2) throw err; // Throw on last attempt
+                await new Promise(resolve => setTimeout(resolve, 2000)); // Wait 2s
+            }
+        }
 
         if (existingUser) {
             return res.status(400).json({ message: 'User already exists' });
@@ -33,9 +45,26 @@ exports.signup = async (req, res) => {
                     email,
                     password: hashedPassword,
                     name,
-                    age: parseInt(age),
-                    address,
-                    isVerified: false
+                    age: age ? parseInt(age) : null,
+                    gender,
+                    phone: phone ? BigInt(phone) : null,
+                    role: (category && ['student', 'aspirant'].includes(category.toLowerCase())) ? category.toLowerCase() : 'user', // Map specific roles, else default to 'user'
+                    isVerified: false,
+                    userInfo: {
+                        create: {
+                            state,
+                            district,
+                            pincode: pincode ? parseInt(pincode) : null
+                        }
+                    },
+                    // Only create academic profile if student and school name is provided
+                    ...(category && category.toLowerCase() === 'student' && schoolName ? {
+                        academicProfile: {
+                            create: {
+                                schoolName
+                            }
+                        }
+                    } : {})
                 },
             });
 
@@ -57,10 +86,17 @@ exports.signup = async (req, res) => {
             text: `Your OTP is ${otp}`,
         });
 
+        // Convert BigInt to string for JSON response
+        const userForResponse = {
+            ...newUser,
+            phone: newUser.phone ? newUser.phone.toString() : null
+        };
+
         res.status(201).json({
             message: 'OTP sent to email',
             userId: newUser.id,
-            requiresOtp: true
+            requiresOtp: true,
+            user: userForResponse
         });
 
     } catch (error) {
@@ -76,7 +112,11 @@ exports.verifyOtp = async (req, res) => {
     try {
         const user = await prisma.user.findUnique({
             where: { email },
-            include: { token: true }
+            include: {
+                token: true,
+                userInfo: true,
+                academicProfile: true
+            }
         });
 
         if (!user) {
@@ -113,7 +153,19 @@ exports.verifyOtp = async (req, res) => {
                 id: user.id,
                 email: user.email,
                 name: user.name,
-                role: user.role
+                role: user.role,
+                age: user.age,
+                gender: user.gender,
+                phone: user.phone ? user.phone.toString() : null,
+                state: user.userInfo?.state || null,
+                district: user.userInfo?.district || null,
+                pincode: user.userInfo?.pincode || null,
+                schoolName: user.academicProfile?.schoolName || null,
+                classLevel: user.academicProfile?.classLevel || null,
+                board: user.academicProfile?.board || null,
+                examType: user.academicProfile?.examType || null,
+                medium: user.academicProfile?.medium || null,
+                profilepic: user.userInfo?.profilepic || null
             }
         });
 
@@ -149,6 +201,10 @@ exports.login = async (req, res) => {
     try {
         const user = await prisma.user.findUnique({
             where: { email },
+            include: {
+                userInfo: true,
+                academicProfile: true
+            }
         });
 
         if (!user) {
@@ -179,7 +235,19 @@ exports.login = async (req, res) => {
                 id: user.id,
                 email: user.email,
                 name: user.name,
-                role: user.role
+                role: user.role,
+                age: user.age,
+                gender: user.gender,
+                phone: user.phone ? user.phone.toString() : null,
+                state: user.userInfo?.state || null,
+                district: user.userInfo?.district || null,
+                pincode: user.userInfo?.pincode || null,
+                schoolName: user.academicProfile?.schoolName || null,
+                classLevel: user.academicProfile?.classLevel || null,
+                board: user.academicProfile?.board || null,
+                examType: user.academicProfile?.examType || null,
+                medium: user.academicProfile?.medium || null,
+                profilepic: user.userInfo?.profilepic || null
             }
         });
 
@@ -220,7 +288,12 @@ exports.updateRole = async (req, res) => {
             data: { role },
         });
 
-        res.json({ message: 'Role updated successfully', user });
+        const userForResponse = {
+            ...user,
+            phone: user.phone ? user.phone.toString() : null
+        };
+
+        res.json({ message: 'Role updated successfully', user: userForResponse });
 
     } catch (error) {
         console.error('Update role error:', error);
@@ -381,6 +454,49 @@ exports.resetPassword = async (req, res) => {
     }
 };
 
+
+/*  RESEND OTP  */
+exports.resendOtp = async (req, res) => {
+    const { email } = req.body;
+
+    try {
+        const user = await prisma.user.findUnique({
+            where: { email },
+            include: { token: true }
+        });
+
+        if (!user) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+
+        if (user.isVerified) {
+            return res.status(400).json({ message: 'Email already verified' });
+        }
+
+        const otp = Math.floor(100000 + Math.random() * 900000).toString();
+        const otpExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+
+        // Upsert token (update if exists, create if not - though signup should have created it)
+        await prisma.token.upsert({
+            where: { userId: user.id },
+            update: { otp, otpExpires },
+            create: { userId: user.id, otp, otpExpires }
+        });
+
+        await transporter.sendMail({
+            from: process.env.EMAIL_USER,
+            to: email,
+            subject: 'LMS Email Verification (Resent)',
+            text: `Your new OTP is ${otp}`,
+        });
+
+        res.json({ message: 'New OTP sent to email' });
+
+    } catch (error) {
+        console.error('Resend OTP error:', error);
+        res.status(500).json({ message: 'Server error', error: error.message });
+    }
+};
 
 /*  LOGOUT  */
 exports.logout = async (req, res) => {

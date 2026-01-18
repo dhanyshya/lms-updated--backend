@@ -142,37 +142,112 @@ const deleteUser = async (req, res) => {
     }
 };
 
-// Update user profile (name, age, address)
+// Update user profile
 const updateUserProfile = async (req, res) => {
-    const { userId, name, age, address } = req.body;
+    const { userId, name, age, gender, phone, category, schoolName, state, district, pincode, profilepic } = req.body;
 
     try {
         if (!userId) {
             return res.status(400).json({ message: 'User ID is required' });
         }
 
-        // Build update data object with only provided fields
+        // Build update data object
         const updateData = {};
         if (name !== undefined) updateData.name = name;
         if (age !== undefined) updateData.age = age ? parseInt(age) : null;
-        if (address !== undefined) updateData.address = address;
+        if (gender !== undefined) updateData.gender = gender;
+        if (phone !== undefined) updateData.phone = phone ? BigInt(phone) : null;
 
-        const updatedUser = await prisma.user.update({
-            where: { id: parseInt(userId) },
-            data: updateData,
-            select: {
-                id: true,
-                email: true,
-                name: true,
-                age: true,
-                address: true,
-                role: true
+        // Handle Role update based on category
+        // Note: Changing role might have implications, but user requested editable basic info.
+        if (category !== undefined) {
+            updateData.role = category.toLowerCase() === 'student' ? 'student' : 'aspirant';
+        }
+
+        const id = parseInt(userId);
+
+        // Transaction to update all related tables
+        const updatedUser = await prisma.$transaction(async (tx) => {
+            // 1. Update User table
+            const user = await tx.user.update({
+                where: { id },
+                data: updateData,
+                include: {
+                    userInfo: true,
+                    academicProfile: true
+                }
+            });
+
+            // 2. Upsert UserInfo (State, District, Pincode, ProfilePic)
+            if (state !== undefined || district !== undefined || pincode !== undefined || profilepic !== undefined) {
+                await tx.userInfo.upsert({
+                    where: { userId: id },
+                    create: {
+                        userId: id,
+                        state: state || null,
+                        district: district || null,
+                        pincode: pincode ? parseInt(pincode) : null,
+                        profilepic: profilepic || null
+                    },
+                    update: {
+                        state: state !== undefined ? state : undefined,
+                        district: district !== undefined ? district : undefined,
+                        pincode: pincode !== undefined ? (pincode ? parseInt(pincode) : null) : undefined,
+                        profilepic: profilepic !== undefined ? profilepic : undefined
+                    }
+                });
             }
+
+            // 3. Upsert UserAcademicProfile (School Name)
+            // Only strictly needed if role is student, but we can store it regardless or check role.
+            // Let's check the current role (or updated role)
+            const currentRole = updateData.role || user.role;
+
+            if (currentRole === 'student' && schoolName !== undefined) {
+                await tx.userAcademicProfile.upsert({
+                    where: { userId: id },
+                    create: {
+                        userId: id,
+                        schoolName
+                    },
+                    update: {
+                        schoolName
+                    }
+                });
+            }
+
+            // Return updated user with relation data re-fetched to be sure
+            return await tx.user.findUnique({
+                where: { id },
+                include: {
+                    userInfo: true,
+                    academicProfile: true
+                }
+            });
+        }, {
+            maxWait: 10000, // Wait up to 10s for a connection (default 2s)
+            timeout: 20000  // Transaction timeout 20s (default 5s)
         });
+
+        // Format for response (BigInt to string, flatten structure)
+        const userResponse = {
+            id: updatedUser.id,
+            email: updatedUser.email,
+            name: updatedUser.name,
+            role: updatedUser.role,
+            age: updatedUser.age,
+            gender: updatedUser.gender,
+            phone: updatedUser.phone ? updatedUser.phone.toString() : null,
+            state: updatedUser.userInfo?.state || null,
+            district: updatedUser.userInfo?.district || null,
+            pincode: updatedUser.userInfo?.pincode || null,
+            schoolName: updatedUser.academicProfile?.schoolName || null,
+            profilepic: updatedUser.userInfo?.profilepic || null
+        };
 
         res.json({
             message: 'Profile updated successfully',
-            user: updatedUser
+            user: userResponse
         });
 
     } catch (error) {
@@ -251,11 +326,35 @@ const updateActiveStatus = async (req, res) => {
     }
 };
 
+// Upload Avatar
+const uploadAvatar = (req, res) => {
+    try {
+        if (!req.file) {
+            return res.status(400).json({ message: 'No file uploaded' });
+        }
+
+        // Construct public URL
+        // Assuming server runs on localhost:5000 or similar, but relative path is safer for frontend 
+        // to reconstruct or return full URL if we know the domain.
+        // For now, let's return the relative path that matches the static serve route.
+        const fileUrl = `/uploads/${req.file.filename}`;
+
+        res.json({
+            message: 'File uploaded successfully',
+            url: fileUrl
+        });
+    } catch (error) {
+        console.error('Upload avatar error:', error);
+        res.status(500).json({ message: 'Error uploading file' });
+    }
+};
+
 module.exports = {
     getAllUsers,
     getUserStats,
     deleteUser,
     updateUserProfile,
     getClassWiseStats,
-    updateActiveStatus
+    updateActiveStatus,
+    uploadAvatar
 };

@@ -19,6 +19,10 @@ const academicProfileRoutes = require('./routes/academicProfile.routes');
 app.use('/subscriptions', subscriptionRoutes);
 app.use('/academic-profile', academicProfileRoutes);
 
+// Serve static files
+const path = require('path');
+app.use('/uploads', express.static(path.join(__dirname, '../public/uploads')));
+
 app.get('/', (req, res) => {
     res.send('LMS Backend is running');
 });
