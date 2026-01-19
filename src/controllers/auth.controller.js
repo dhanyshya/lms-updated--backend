@@ -213,12 +213,12 @@ exports.login = async (req, res) => {
             });
         }
 
-        console.log(`[DEBUG] Login attempt for ${email}. isActive:`, user.isActive);
         if (!user.isActive) {
             return res.status(403).json({
                 message: 'Your account has been disabled. Please contact admin.'
             });
         }
+
 
         await prisma.user.update({
             where: { id: user.id },
