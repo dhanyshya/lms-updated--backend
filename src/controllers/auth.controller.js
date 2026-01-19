@@ -134,12 +134,8 @@ exports.verifyOtp = async (req, res) => {
             return res.status(400).json({ message: 'Invalid or expired OTP' });
         }
 
-<<<<<<< HEAD
         // Treat undefined/null as true for backward compatibility
         if (user.isActive === false) {
-=======
-        if (!user.isActive) {
->>>>>>> 7dfa0b5036d87c27cc9d2222cbe3b3ed50f5b352
             return res.status(403).json({
                 message: 'Your account has been disabled. Please contact admin.'
             });
@@ -212,8 +208,8 @@ exports.login = async (req, res) => {
         if (!user) {
             return res.status(401).json({ message: 'Invalid credentials' });
         }
-
-        const isMatch = await bcrypt.compare(password, user.password);
+        console.log(user);
+        const isMatch = bcrypt.compare(password, user.password);
 
         if (!isMatch) {
             return res.status(401).json({ message: 'Invalid credentials' });
@@ -226,14 +222,10 @@ exports.login = async (req, res) => {
             });
         }
 
-<<<<<<< HEAD
 
         console.log(`[DEBUG] Login attempt for ${email}. isActive:`, user.isActive);
         // Treat undefined/null as true for backward compatibility
         if (user.isActive === false) {
-=======
-        if (!user.isActive) {
->>>>>>> 7dfa0b5036d87c27cc9d2222cbe3b3ed50f5b352
             return res.status(403).json({
                 message: 'Your account has been disabled. Please contact admin.'
             });
@@ -352,14 +344,8 @@ exports.googleAuth = async (req, res) => {
             });
         }
 
-<<<<<<< HEAD
         // Treat undefined/null as true for backward compatibility
         if (user.isActive === false) {
-=======
-        // Check Active status AFTER ensuring verification
-
-        if (!user.isActive) {
->>>>>>> 7dfa0b5036d87c27cc9d2222cbe3b3ed50f5b352
             return res.status(403).json({
                 message: 'Your account has been disabled. Please contact admin.'
             });
