@@ -77,6 +77,9 @@ exports.signup = async (req, res) => {
             });
 
             return user;
+        }, {
+            maxWait: 10000, // Wait up to 10s for a connection
+            timeout: 15000  // Transaction timeout 15s (default 5s)
         });
 
         await transporter.sendMail({
@@ -129,6 +132,7 @@ exports.verifyOtp = async (req, res) => {
             return res.status(400).json({ message: 'Invalid or expired OTP' });
         }
 
+        // Treat undefined/null as true for backward compatibility
         if (user.isActive === false) {
             return res.status(403).json({
                 message: 'Your account has been disabled. Please contact admin.'
@@ -213,12 +217,15 @@ exports.login = async (req, res) => {
             });
         }
 
+
         console.log(`[DEBUG] Login attempt for ${email}. isActive:`, user.isActive);
-        if (!user.isActive) {
+        // Treat undefined/null as true for backward compatibility
+        if (user.isActive === false) {
             return res.status(403).json({
                 message: 'Your account has been disabled. Please contact admin.'
             });
         }
+
 
         await prisma.user.update({
             where: { id: user.id },
@@ -327,7 +334,8 @@ exports.googleAuth = async (req, res) => {
             });
         }
 
-        if (!user.isActive) {
+        // Treat undefined/null as true for backward compatibility
+        if (user.isActive === false) {
             return res.status(403).json({
                 message: 'Your account has been disabled. Please contact admin.'
             });

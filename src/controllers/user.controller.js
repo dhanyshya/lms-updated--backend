@@ -444,6 +444,46 @@ const createAdmin = async (req, res) => {
     }
 };
 
+// Upload Avatar
+const uploadAvatar = async (req, res) => {
+    try {
+        if (!req.file) {
+            return res.status(400).json({ message: 'No file uploaded' });
+        }
+
+        const { userId } = req.body;
+        if (!userId) {
+            return res.status(400).json({ message: 'User ID is required' });
+        }
+
+        // File path from multer
+        const avatarPath = `/uploads/${req.file.filename}`;
+
+        const id = parseInt(userId);
+
+        // Update UserInfo with profile picture path
+        await prisma.userInfo.upsert({
+            where: { userId: id },
+            create: {
+                userId: id,
+                profilepic: avatarPath
+            },
+            update: {
+                profilepic: avatarPath
+            }
+        });
+
+        res.json({
+            message: 'Avatar uploaded successfully',
+            avatarUrl: avatarPath
+        });
+
+    } catch (error) {
+        console.error('Upload avatar error:', error);
+        res.status(500).json({ message: 'Server error', error: error.message });
+    }
+};
+
 module.exports = {
     getAllUsers,
     getUserStats,
@@ -452,5 +492,6 @@ module.exports = {
     getClassWiseStats,
     updateActiveStatus,
     toggleAccountStatus,
-    createAdmin
+    createAdmin,
+    uploadAvatar
 };
