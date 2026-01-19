@@ -444,6 +444,49 @@ const createAdmin = async (req, res) => {
     }
 };
 
+// Upload Avatar
+const uploadAvatar = async (req, res) => {
+    try {
+        if (!req.file) {
+            return res.status(400).json({ message: 'No file uploaded' });
+        }
+
+        // The file is already saved by multer middleware
+        // Construct the public URL (assuming express static serves public folder)
+        // Adjust the path based on how you serve static files. 
+        // If 'public' is served at root, then: /uploads/filename
+        const avatarUrl = `/uploads/${req.file.filename}`;
+
+        // If we want to save this to the DB immediately associated with a user, we need userId in body
+        // But the middleware might handle specific user association or specific updates
+        // Based on previous contexts, let's assume this might be just an upload that returns the URL
+        // OR checks for userId.
+
+        // If userId is provided in body, update user
+        if (req.body.userId) {
+            await prisma.userInfo.upsert({
+                where: { userId: parseInt(req.body.userId) },
+                create: {
+                    userId: parseInt(req.body.userId),
+                    profilepic: avatarUrl
+                },
+                update: {
+                    profilepic: avatarUrl
+                }
+            });
+        }
+
+        res.json({
+            message: 'Avatar uploaded successfully',
+            filePath: avatarUrl
+        });
+
+    } catch (error) {
+        console.error('Upload avatar error:', error);
+        res.status(500).json({ message: 'Server error during upload' });
+    }
+};
+
 module.exports = {
     getAllUsers,
     getUserStats,
@@ -452,5 +495,6 @@ module.exports = {
     getClassWiseStats,
     updateActiveStatus,
     toggleAccountStatus,
-    createAdmin
+    createAdmin,
+    uploadAvatar
 };
