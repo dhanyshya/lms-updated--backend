@@ -131,7 +131,7 @@ exports.verifyOtp = async (req, res) => {
             return res.status(400).json({ message: 'Invalid or expired OTP' });
         }
 
-        if (user.isActive === false) {
+        if (!user.isActive) {
             return res.status(403).json({
                 message: 'Your account has been disabled. Please contact admin.'
             });
