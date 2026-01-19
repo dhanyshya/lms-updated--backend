@@ -210,8 +210,6 @@ exports.login = async (req, res) => {
         }
 
         const isMatch = bcrypt.compare(password, user.password);
-        console.log(user);
-        const isMatch = bcrypt.compare(password, user.password);
 
         if (!isMatch) {
             return res.status(401).json({ message: 'Invalid credentials' });
@@ -225,8 +223,6 @@ exports.login = async (req, res) => {
         }
 
 
-        console.log(`[DEBUG] Login attempt for ${email}. isActive:`, user.isActive);
-        // Treat undefined/null as true for backward compatibility
         if (user.isActive === false) {
             return res.status(403).json({
                 message: 'Your account has been disabled. Please contact admin.'
