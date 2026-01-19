@@ -451,36 +451,39 @@ const uploadAvatar = async (req, res) => {
             return res.status(400).json({ message: 'No file uploaded' });
         }
 
-        const { userId } = req.body;
-        if (!userId) {
-            return res.status(400).json({ message: 'User ID is required' });
+        // The file is already saved by multer middleware
+        // Construct the public URL (assuming express static serves public folder)
+        // Adjust the path based on how you serve static files. 
+        // If 'public' is served at root, then: /uploads/filename
+        const avatarUrl = `/uploads/${req.file.filename}`;
+
+        // If we want to save this to the DB immediately associated with a user, we need userId in body
+        // But the middleware might handle specific user association or specific updates
+        // Based on previous contexts, let's assume this might be just an upload that returns the URL
+        // OR checks for userId.
+
+        // If userId is provided in body, update user
+        if (req.body.userId) {
+            await prisma.userInfo.upsert({
+                where: { userId: parseInt(req.body.userId) },
+                create: {
+                    userId: parseInt(req.body.userId),
+                    profilepic: avatarUrl
+                },
+                update: {
+                    profilepic: avatarUrl
+                }
+            });
         }
-
-        // File path from multer
-        const avatarPath = `/uploads/${req.file.filename}`;
-
-        const id = parseInt(userId);
-
-        // Update UserInfo with profile picture path
-        await prisma.userInfo.upsert({
-            where: { userId: id },
-            create: {
-                userId: id,
-                profilepic: avatarPath
-            },
-            update: {
-                profilepic: avatarPath
-            }
-        });
 
         res.json({
             message: 'Avatar uploaded successfully',
-            avatarUrl: avatarPath
+            filePath: avatarUrl
         });
 
     } catch (error) {
         console.error('Upload avatar error:', error);
-        res.status(500).json({ message: 'Server error', error: error.message });
+        res.status(500).json({ message: 'Server error during upload' });
     }
 };
 

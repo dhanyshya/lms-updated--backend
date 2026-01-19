@@ -92,7 +92,9 @@ exports.signup = async (req, res) => {
         // Convert BigInt to string for JSON response
         const userForResponse = {
             ...newUser,
-            phone: newUser.phone ? newUser.phone.toString() : null
+            phone: newUser.phone ? newUser.phone.toString() : null,
+            isActive: newUser.isActive,
+            isVerified: newUser.isVerified
         };
 
         res.status(201).json({
@@ -132,8 +134,12 @@ exports.verifyOtp = async (req, res) => {
             return res.status(400).json({ message: 'Invalid or expired OTP' });
         }
 
+<<<<<<< HEAD
         // Treat undefined/null as true for backward compatibility
         if (user.isActive === false) {
+=======
+        if (!user.isActive) {
+>>>>>>> 7dfa0b5036d87c27cc9d2222cbe3b3ed50f5b352
             return res.status(403).json({
                 message: 'Your account has been disabled. Please contact admin.'
             });
@@ -175,7 +181,10 @@ exports.verifyOtp = async (req, res) => {
                 board: user.academicProfile?.board || null,
                 examType: user.academicProfile?.examType || null,
                 medium: user.academicProfile?.medium || null,
-                profilepic: user.userInfo?.profilepic || null
+                medium: user.academicProfile?.medium || null,
+                profilepic: user.userInfo?.profilepic || null,
+                isActive: user.isActive,
+                isVerified: user.isVerified
             }
         });
 
@@ -217,10 +226,14 @@ exports.login = async (req, res) => {
             });
         }
 
+<<<<<<< HEAD
 
         console.log(`[DEBUG] Login attempt for ${email}. isActive:`, user.isActive);
         // Treat undefined/null as true for backward compatibility
         if (user.isActive === false) {
+=======
+        if (!user.isActive) {
+>>>>>>> 7dfa0b5036d87c27cc9d2222cbe3b3ed50f5b352
             return res.status(403).json({
                 message: 'Your account has been disabled. Please contact admin.'
             });
@@ -250,7 +263,10 @@ exports.login = async (req, res) => {
                 board: user.academicProfile?.board || null,
                 examType: user.academicProfile?.examType || null,
                 medium: user.academicProfile?.medium || null,
-                profilepic: user.userInfo?.profilepic || null
+                medium: user.academicProfile?.medium || null,
+                profilepic: user.userInfo?.profilepic || null,
+                isActive: user.isActive,
+                isVerified: user.isVerified
             }
         });
 
@@ -293,7 +309,9 @@ exports.updateRole = async (req, res) => {
 
         const userForResponse = {
             ...user,
-            phone: user.phone ? user.phone.toString() : null
+            phone: user.phone ? user.phone.toString() : null,
+            isActive: user.isActive,
+            isVerified: user.isVerified
         };
 
         res.json({ message: 'Role updated successfully', user: userForResponse });
@@ -334,8 +352,14 @@ exports.googleAuth = async (req, res) => {
             });
         }
 
+<<<<<<< HEAD
         // Treat undefined/null as true for backward compatibility
         if (user.isActive === false) {
+=======
+        // Check Active status AFTER ensuring verification
+
+        if (!user.isActive) {
+>>>>>>> 7dfa0b5036d87c27cc9d2222cbe3b3ed50f5b352
             return res.status(403).json({
                 message: 'Your account has been disabled. Please contact admin.'
             });
