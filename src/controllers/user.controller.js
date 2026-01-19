@@ -9,21 +9,38 @@ const getAllUsers = async (req, res) => {
                 email: true,
                 name: true,
                 role: true,
-                // Do not return password
-                // Add other fields as needed based on schema
-                // phone: true, // Note: Schema doesn't have phone yet, need to check if we can add it or mock it if needed for now.
-                // The frontend expects: id, name, email, phone, role, status, plan
-                // The schema has: id, email, password, name, age, address, role, createdAt
+                phone: true,
+                isActive: true,
+                academicProfile: {
+                    select: {
+                        classLevel: true,
+                        examType: true
+                    }
+                }
             }
         });
 
         // Transform data to match frontend expectations if necessary
-        const formattedUsers = users.map(user => ({
-            ...user,
-            phone: "-", // Placeholder as schema lacks phone
-            status: "Active", // Placeholder
-            plan: user.role === 'admin' ? '-' : 'Standard' // Placeholder
-        }));
+        const formattedUsers = users.map(user => {
+            let classOrExam = "-";
+            // console.log(`[DEBUG] User ${user.id} (${user.name}): profile found?`, !!user.academicProfile); 
+            if (user.academicProfile) {
+                // console.log(`[DEBUG] Profile data:`, user.academicProfile);
+                if (user.academicProfile.examType) {
+                    classOrExam = user.academicProfile.examType.toUpperCase();
+                } else if (user.academicProfile.classLevel) {
+                    classOrExam = `Class ${user.academicProfile.classLevel}`;
+                }
+            }
+            return {
+                ...user,
+                phone: user.phone ? user.phone.toString() : "-",
+                plan: user.role === 'admin' ? '-' : 'Standard', // Placeholder
+                classOrExam
+            };
+        });
+
+        // console.log("[DEBUG] Sample formatted user:", formattedUsers[0]);
 
         res.json(formattedUsers);
     } catch (error) {
@@ -35,9 +52,7 @@ const getUserStats = async (req, res) => {
     try {
         const count = await prisma.user.count();
 
-        // Count students
-        // Note: Check role text casing (e.g. "student" or "Student") in DB. Assuming "student" (lowercase) based on schema default.
-        // But dummy data had "Student", so be careful.
+
         // Let's matching both for safety or use case-insensitive if possible, but distinct count is okay.
         // Schema default is "student".
         const studentCount = await prisma.user.count({
@@ -314,38 +329,118 @@ const updateActiveStatus = async (req, res) => {
     try {
         if (!userId) return res.status(400).json({ message: "User ID required" });
 
-        await prisma.user.update({
+        const updatedUser = await prisma.user.update({
             where: { id: parseInt(userId) },
-            data: { lastLogin: new Date() }
+            data: { lastLogin: new Date() },
+            select: { isActive: true }
         });
 
-        res.json({ message: "Active status updated" });
+        if (!updatedUser.isActive) {
+            return res.status(403).json({ message: "Account disabled", isActive: false });
+        }
+
+        res.json({ message: "Active status updated", isActive: true });
     } catch (error) {
         // console.error("Heartbeat error:", error); // Silence logs to avoid spam
         res.status(500).json({ message: "Error updating status" });
     }
 };
 
-// Upload Avatar
-const uploadAvatar = (req, res) => {
+// Toggle user account status (Enable/Disable)
+const toggleAccountStatus = async (req, res) => {
+    const { userId, isActive, reason } = req.body;
+
     try {
-        if (!req.file) {
-            return res.status(400).json({ message: 'No file uploaded' });
+        if (!userId) return res.status(400).json({ message: "User ID required" });
+
+        const user = await prisma.user.findUnique({ where: { id: parseInt(userId) } });
+        if (!user) return res.status(404).json({ message: "User not found" });
+
+        await prisma.user.update({
+            where: { id: parseInt(userId) },
+            data: { isActive: isActive }
+        });
+
+        // Send email if disabling
+        if (isActive === false) {
+            const nodemailer = require('nodemailer');
+            try {
+                const transporter = nodemailer.createTransport({
+                    service: "gmail",
+                    auth: {
+                        user: process.env.EMAIL_USER,
+                        pass: process.env.EMAIL_PASS,
+                    },
+                });
+
+                const emailText = `Dear ${user.name},\n\nYour account has been disabled by the administrator.\n\nReason: ${reason || 'No specific reason provided.'}\n\nIf you believe this is a mistake, please contact support.\n\nRegards,\nLMS Admin Team`;
+
+                await transporter.sendMail({
+                    from: process.env.EMAIL_USER,
+                    to: user.email,
+                    subject: "Account Status Notification - LMS Admin",
+                    text: emailText,
+                });
+            } catch (emailError) {
+                console.error('[DEBUG] Error sending email:', emailError);
+            }
         }
 
-        // Construct public URL
-        // Assuming server runs on localhost:5000 or similar, but relative path is safer for frontend 
-        // to reconstruct or return full URL if we know the domain.
-        // For now, let's return the relative path that matches the static serve route.
-        const fileUrl = `/uploads/${req.file.filename}`;
-
-        res.json({
-            message: 'File uploaded successfully',
-            url: fileUrl
-        });
+        res.json({ message: `User ${isActive ? 'enabled' : 'disabled'} successfully` });
     } catch (error) {
-        console.error('Upload avatar error:', error);
-        res.status(500).json({ message: 'Error uploading file' });
+        console.error("Error toggling status:", error);
+        res.status(500).json({ message: "Error updating status", error: error.message });
+    }
+};
+
+const bcrypt = require('bcryptjs');
+
+// Create Admin User
+const createAdmin = async (req, res) => {
+    const { name, email, password, phone } = req.body;
+
+    try {
+        // Validation
+        if (!name || !email || !password || !phone) {
+            return res.status(400).json({ message: 'All fields are required' });
+        }
+
+        // Check if user exists
+        const existingUser = await prisma.user.findUnique({
+            where: { email },
+        });
+
+        if (existingUser) {
+            return res.status(400).json({ message: 'User already exists' });
+        }
+
+        // Hash password
+        const hashedPassword = await bcrypt.hash(password, 10);
+
+        // Create Admin
+        const newAdmin = await prisma.user.create({
+            data: {
+                name,
+                email,
+                password: hashedPassword,
+                phone: BigInt(phone), // Ensure phone is stored as BigInt
+                role: 'admin',
+                isVerified: true,
+                isActive: true
+            }
+        });
+
+        // Convert BigInt to string for JSON response
+        const adminResponse = {
+            ...newAdmin,
+            phone: newAdmin.phone.toString()
+        };
+
+        res.status(201).json({ message: 'Admin created successfully', user: adminResponse });
+
+    } catch (error) {
+        console.error('Create admin error:', error);
+        res.status(500).json({ message: 'Server error', error: error.message });
     }
 };
 
@@ -356,5 +451,6 @@ module.exports = {
     updateUserProfile,
     getClassWiseStats,
     updateActiveStatus,
-    uploadAvatar
+    toggleAccountStatus,
+    createAdmin
 };
