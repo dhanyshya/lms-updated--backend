@@ -52,9 +52,6 @@ const getUserStats = async (req, res) => {
     try {
         const count = await prisma.user.count();
 
-
-        // Let's matching both for safety or use case-insensitive if possible, but distinct count is okay.
-        // Schema default is "student".
         const studentCount = await prisma.user.count({
             where: {
                 role: {
@@ -64,28 +61,11 @@ const getUserStats = async (req, res) => {
             }
         });
 
-        // Count users active in the last 1 minute for "Live" status (Excluding Admins)
-        const oneMinuteAgo = new Date(Date.now() - 1 * 60 * 1000);
-        const activeUsers = await prisma.user.findMany({
-            where: {
-                lastLogin: {
-                    gte: oneMinuteAgo
-                },
-                role: {
-                    not: 'admin' // Exclude admins
-                }
-            },
-            select: {
-                id: true,
-                role: true
-            }
-        });
+        // TODO: Calculate from Payment table when implemented
+        // For now, return placeholder value
+        const totalRevenue = 0;
 
-        const activeCount = activeUsers.length;
-        // Count active students specifically
-        const activeStudentCount = activeUsers.filter(u => u.role.toLowerCase() === 'student').length;
-
-        res.json({ count, studentCount, activeCount, activeStudentCount });
+        res.json({ count, studentCount, totalRevenue });
     } catch (error) {
         console.error("Error in getUserStats:", error);
         res.status(500).json({ error: 'Error fetching user stats', details: error.message });
@@ -281,22 +261,26 @@ const getClassWiseStats = async (req, res) => {
             "Competitive Exams": 0
         };
 
+        // Count aspirants for Competitive Exams
+        const aspirantCount = await prisma.user.count({
+            where: {
+                role: {
+                    equals: 'aspirant',
+                    mode: 'insensitive'
+                }
+            }
+        });
+        stats["Competitive Exams"] = aspirantCount;
+
+        // Get class-level data for students
         const profiles = await prisma.userAcademicProfile.findMany({
             select: {
-                classLevel: true,
-                examType: true
+                classLevel: true
             }
         });
 
-        const competitiveExams = ['neet', 'jee', 'banking', 'upsc'];
-
         profiles.forEach(p => {
-            // Check for competitive exams first
-            if (p.examType && competitiveExams.includes(p.examType.toLowerCase())) {
-                stats["Competitive Exams"]++;
-            }
-            // Then check class levels
-            else if (p.classLevel) {
+            if (p.classLevel) {
                 if (p.classLevel >= 1 && p.classLevel <= 5) stats["Class 1–5"]++;
                 else if (p.classLevel >= 6 && p.classLevel <= 8) stats["Class 6–8"]++;
                 else if (p.classLevel >= 9 && p.classLevel <= 10) stats["Class 9–10"]++;
