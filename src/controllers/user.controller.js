@@ -356,6 +356,7 @@ const toggleAccountStatus = async (req, res) => {
         const user = await prisma.user.findUnique({ where: { id: parseInt(userId) } });
         if (!user) return res.status(404).json({ message: "User not found" });
 
+        console.log(`[DEBUG] Toggling status for User ${userId} to ${isActive}`);
         await prisma.user.update({
             where: { id: parseInt(userId) },
             data: { isActive: isActive }
