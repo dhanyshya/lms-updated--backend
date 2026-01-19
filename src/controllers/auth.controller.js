@@ -89,7 +89,9 @@ exports.signup = async (req, res) => {
         // Convert BigInt to string for JSON response
         const userForResponse = {
             ...newUser,
-            phone: newUser.phone ? newUser.phone.toString() : null
+            phone: newUser.phone ? newUser.phone.toString() : null,
+            isActive: newUser.isActive,
+            isVerified: newUser.isVerified
         };
 
         res.status(201).json({
@@ -171,7 +173,10 @@ exports.verifyOtp = async (req, res) => {
                 board: user.academicProfile?.board || null,
                 examType: user.academicProfile?.examType || null,
                 medium: user.academicProfile?.medium || null,
-                profilepic: user.userInfo?.profilepic || null
+                medium: user.academicProfile?.medium || null,
+                profilepic: user.userInfo?.profilepic || null,
+                isActive: user.isActive,
+                isVerified: user.isVerified
             }
         });
 
@@ -243,7 +248,10 @@ exports.login = async (req, res) => {
                 board: user.academicProfile?.board || null,
                 examType: user.academicProfile?.examType || null,
                 medium: user.academicProfile?.medium || null,
-                profilepic: user.userInfo?.profilepic || null
+                medium: user.academicProfile?.medium || null,
+                profilepic: user.userInfo?.profilepic || null,
+                isActive: user.isActive,
+                isVerified: user.isVerified
             }
         });
 
@@ -286,7 +294,9 @@ exports.updateRole = async (req, res) => {
 
         const userForResponse = {
             ...user,
-            phone: user.phone ? user.phone.toString() : null
+            phone: user.phone ? user.phone.toString() : null,
+            isActive: user.isActive,
+            isVerified: user.isVerified
         };
 
         res.json({ message: 'Role updated successfully', user: userForResponse });
@@ -326,6 +336,8 @@ exports.googleAuth = async (req, res) => {
                 data: { isVerified: true }
             });
         }
+
+        // Check Active status AFTER ensuring verification
 
         if (!user.isActive) {
             return res.status(403).json({
