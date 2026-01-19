@@ -89,6 +89,12 @@ exports.verifyOtp = async (req, res) => {
             return res.status(400).json({ message: 'Invalid or expired OTP' });
         }
 
+        if (user.isActive === false) {
+            return res.status(403).json({
+                message: 'Your account has been disabled. Please contact admin.'
+            });
+        }
+
         await prisma.$transaction([
             prisma.user.update({
                 where: { email },
@@ -127,24 +133,7 @@ exports.verifyOtp = async (req, res) => {
 exports.login = async (req, res) => {
     const { email, password } = req.body;
 
-    if (email === process.env.SUPER_ADMIN_EMAIL) {
-        const isMatch = await bcrypt.compare(password, process.env.SUPER_ADMIN_PASSWORD_HASH);
 
-        if (isMatch) {
-            return res.json({
-                message: 'Login successful',
-                user: {
-                    id: 'super-admin-id', // Hardcoded ID for super admin
-                    email: email,
-                    name: 'Super Admin',
-                    role: 'admin'
-                }
-            });
-        }
-
-        // If email matches but password doesn't, return invalid credentials immediately
-        return res.status(401).json({ message: 'Invalid credentials' });
-    }
 
     try {
         const user = await prisma.user.findUnique({
@@ -165,6 +154,13 @@ exports.login = async (req, res) => {
             return res.status(403).json({
                 message: 'Email not verified',
                 requiresOtp: true
+            });
+        }
+
+        console.log(`[DEBUG] Login attempt for ${email}. isActive:`, user.isActive);
+        if (!user.isActive) {
+            return res.status(403).json({
+                message: 'Your account has been disabled. Please contact admin.'
             });
         }
 
@@ -255,6 +251,12 @@ exports.googleAuth = async (req, res) => {
             await prisma.user.update({
                 where: { email },
                 data: { isVerified: true }
+            });
+        }
+
+        if (!user.isActive) {
+            return res.status(403).json({
+                message: 'Your account has been disabled. Please contact admin.'
             });
         }
 

@@ -13,15 +13,32 @@ model User {
   password String?
   name     String
   age      Int?
-  address  String?
+  gender   String?
+  phone    BigInt?
+
   role     String   @default("student")
 
-
+  isActive Boolean @default(true)
   isVerified Boolean @default(false)
   createdAt DateTime @default(now())
   lastLogin DateTime @default(now())
   token     Token?
   academicProfile UserAcademicProfile?
+  userInfo  UserInfo?
+}
+
+model UserInfo {
+  id         Int      @id @default(autoincrement())
+  userId     Int      @unique @map("user_id")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  profilepic String?
+  state      String?
+  district   String?
+  pincode    Int?
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@map("user_info")
 }
 
 model Token {
@@ -55,6 +72,7 @@ model UserAcademicProfile {
   state      String?
   medium     String?
   examType   String?  @map("exam_type")
+  schoolName String?  @map("school_name")
   createdAt  DateTime @default(now()) @map("created_at")
   updatedAt  DateTime @updatedAt @map("updated_at")
 
