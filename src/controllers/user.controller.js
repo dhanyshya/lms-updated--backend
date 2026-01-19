@@ -97,8 +97,7 @@ const deleteUser = async (req, res) => {
     // Allow reason from body OR query parameter as fallback
     const reason = req.body.reason || req.query.reason;
 
-    console.log(`[DEBUG] deleteUser called for ID: ${id}`);
-    console.log(`[DEBUG] Request Body:`, req.body);
+
 
     try {
         const userId = parseInt(id);
@@ -109,7 +108,7 @@ const deleteUser = async (req, res) => {
         });
 
         if (!user) {
-            console.log(`[DEBUG] User not found: ${userId}`);
+
             return res.status(404).json({ error: 'User not found' });
         }
 
@@ -117,13 +116,13 @@ const deleteUser = async (req, res) => {
         await prisma.user.delete({
             where: { id: userId }
         });
-        console.log(`[DEBUG] User deleted from DB: ${userId}`);
+
 
         // Send Email if transporter is configured
         const nodemailer = require('nodemailer');
 
         try {
-            console.log(`[DEBUG] Configuring Transporter. Host: ${process.env.SMTP_HOST}`);
+
             const transporter = nodemailer.createTransport({
                 service: "gmail",
                 auth: {
@@ -142,7 +141,7 @@ const deleteUser = async (req, res) => {
             };
 
             const info = await transporter.sendMail(mailOptions);
-            console.log(`[DEBUG] Email sent: ${info.messageId}`);
+
 
         } catch (emailError) {
             console.error('[DEBUG] Error sending email:', emailError);
@@ -447,8 +446,7 @@ const createAdmin = async (req, res) => {
 // Upload Avatar
 const uploadAvatar = async (req, res) => {
     try {
-        console.log('[DEBUG] Upload Avatar - req.body:', req.body);
-        console.log('[DEBUG] Upload Avatar - req.file:', req.file);
+
 
         if (!req.file) {
             return res.status(400).json({ message: 'No file uploaded' });
@@ -462,8 +460,7 @@ const uploadAvatar = async (req, res) => {
         // The file is already saved by multer middleware
         // Construct the public URL
         const avatarUrl = `/uploads/${req.file.filename}`;
-        console.log('[DEBUG] Avatar URL generated:', avatarUrl);
-        console.log('[DEBUG] Updating userInfo for userId:', req.body.userId);
+
 
         // Update user's profile picture in the database
         const updatedUserInfo = await prisma.userInfo.upsert({
@@ -477,7 +474,7 @@ const uploadAvatar = async (req, res) => {
             }
         });
 
-        console.log('[DEBUG] Database updated successfully:', updatedUserInfo);
+
 
         res.json({
             message: 'Avatar uploaded successfully',

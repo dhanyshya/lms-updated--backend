@@ -16,7 +16,7 @@ const getAllPlans = async (req, res) => {
 const createPlan = async (req, res) => {
     const { name, price, cycle, description, features } = req.body;
 
-    console.log("[DEBUG] createPlan body:", req.body); // DEBUG LOG
+
 
     try {
         const newPlan = await prisma.subscriptionPlan.create({
@@ -28,7 +28,7 @@ const createPlan = async (req, res) => {
                 features
             }
         });
-        console.log("[DEBUG] Plan created:", newPlan);
+
         res.status(201).json(newPlan);
     } catch (error) {
         console.error("[DEBUG] Error creating plan:", error); // DEBUG LOG

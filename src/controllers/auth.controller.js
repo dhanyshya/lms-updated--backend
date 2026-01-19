@@ -209,7 +209,7 @@ exports.login = async (req, res) => {
             return res.status(401).json({ message: 'Invalid credentials' });
         }
 
-        console.log(user);
+
 
         // Prevent Google-only accounts from using regular login
         if (!user.password || user.password === '') {
@@ -232,7 +232,7 @@ exports.login = async (req, res) => {
         }
 
 
-        console.log(`[DEBUG] Login attempt for ${email}. isActive:`, user.isActive);
+
         // Treat undefined/null as true for backward compatibility
         if (user.isActive === false) {
             return res.status(403).json({
