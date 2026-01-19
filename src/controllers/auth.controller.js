@@ -209,9 +209,16 @@ exports.login = async (req, res) => {
             return res.status(401).json({ message: 'Invalid credentials' });
         }
 
-        const isMatch = bcrypt.compare(password, user.password);
         console.log(user);
-        const isMatch = bcrypt.compare(password, user.password);
+
+        // Prevent Google-only accounts from using regular login
+        if (!user.password || user.password === '') {
+            return res.status(401).json({
+                message: 'This account was created with Google. Please use "Continue with Google" to login.'
+            });
+        }
+
+        const isMatch = await bcrypt.compare(password, user.password); // Fixed: Added await
 
         if (!isMatch) {
             return res.status(401).json({ message: 'Invalid credentials' });
@@ -323,6 +330,10 @@ exports.googleAuth = async (req, res) => {
     try {
         let user = await prisma.user.findUnique({
             where: { email },
+            include: {
+                userInfo: true,
+                academicProfile: true
+            }
         });
 
         if (!user) {
@@ -332,10 +343,12 @@ exports.googleAuth = async (req, res) => {
                     name,
                     role: 'student',
                     password: '',
-                    age: 0,
-                    address: '',
                     isVerified: true,
                 },
+                include: {
+                    userInfo: true,
+                    academicProfile: true
+                }
             });
         }
 
@@ -359,7 +372,11 @@ exports.googleAuth = async (req, res) => {
             data: { lastLogin: new Date() }
         });
 
-        const requiresOnboarding = user.age === 0 || user.address === '';
+        // Check if user needs to complete basic info (age, gender, phone, etc.)
+        const needsBasicInfo = !user.age || !user.gender || !user.phone;
+
+        // Check if user needs to select category/class
+        const needsCategorySelection = !user.academicProfile?.classLevel && !user.academicProfile?.examType;
 
         res.json({
             message: 'Google login successful',
@@ -367,9 +384,24 @@ exports.googleAuth = async (req, res) => {
                 id: user.id,
                 email: user.email,
                 name: user.name,
-                role: user.role
+                role: user.role,
+                age: user.age,
+                gender: user.gender,
+                phone: user.phone ? user.phone.toString() : null,
+                state: user.userInfo?.state || null,
+                district: user.userInfo?.district || null,
+                pincode: user.userInfo?.pincode || null,
+                schoolName: user.academicProfile?.schoolName || null,
+                classLevel: user.academicProfile?.classLevel || null,
+                board: user.academicProfile?.board || null,
+                examType: user.academicProfile?.examType || null,
+                medium: user.academicProfile?.medium || null,
+                profilepic: user.userInfo?.profilepic || null,
+                isActive: user.isActive,
+                isVerified: user.isVerified
             },
-            requiresOnboarding
+            needsBasicInfo,
+            needsCategorySelection
         });
 
     } catch (error) {

@@ -447,34 +447,37 @@ const createAdmin = async (req, res) => {
 // Upload Avatar
 const uploadAvatar = async (req, res) => {
     try {
+        console.log('[DEBUG] Upload Avatar - req.body:', req.body);
+        console.log('[DEBUG] Upload Avatar - req.file:', req.file);
+
         if (!req.file) {
             return res.status(400).json({ message: 'No file uploaded' });
         }
 
-        // The file is already saved by multer middleware
-        // Construct the public URL (assuming express static serves public folder)
-        // Adjust the path based on how you serve static files. 
-        // If 'public' is served at root, then: /uploads/filename
-        const avatarUrl = `/uploads/${req.file.filename}`;
-
-        // If we want to save this to the DB immediately associated with a user, we need userId in body
-        // But the middleware might handle specific user association or specific updates
-        // Based on previous contexts, let's assume this might be just an upload that returns the URL
-        // OR checks for userId.
-
-        // If userId is provided in body, update user
-        if (req.body.userId) {
-            await prisma.userInfo.upsert({
-                where: { userId: parseInt(req.body.userId) },
-                create: {
-                    userId: parseInt(req.body.userId),
-                    profilepic: avatarUrl
-                },
-                update: {
-                    profilepic: avatarUrl
-                }
-            });
+        // Require userId to be provided
+        if (!req.body.userId) {
+            return res.status(400).json({ message: 'User ID is required' });
         }
+
+        // The file is already saved by multer middleware
+        // Construct the public URL
+        const avatarUrl = `/uploads/${req.file.filename}`;
+        console.log('[DEBUG] Avatar URL generated:', avatarUrl);
+        console.log('[DEBUG] Updating userInfo for userId:', req.body.userId);
+
+        // Update user's profile picture in the database
+        const updatedUserInfo = await prisma.userInfo.upsert({
+            where: { userId: parseInt(req.body.userId) },
+            create: {
+                userId: parseInt(req.body.userId),
+                profilepic: avatarUrl
+            },
+            update: {
+                profilepic: avatarUrl
+            }
+        });
+
+        console.log('[DEBUG] Database updated successfully:', updatedUserInfo);
 
         res.json({
             message: 'Avatar uploaded successfully',
@@ -482,8 +485,8 @@ const uploadAvatar = async (req, res) => {
         });
 
     } catch (error) {
-        console.error('Upload avatar error:', error);
-        res.status(500).json({ message: 'Server error during upload' });
+        console.error('[ERROR] Upload avatar error:', error);
+        res.status(500).json({ message: 'Server error during upload', error: error.message });
     }
 };
 
