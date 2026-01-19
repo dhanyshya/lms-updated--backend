@@ -97,8 +97,7 @@ const deleteUser = async (req, res) => {
     // Allow reason from body OR query parameter as fallback
     const reason = req.body.reason || req.query.reason;
 
-    console.log(`[DEBUG] deleteUser called for ID: ${id}`);
-    console.log(`[DEBUG] Request Body:`, req.body);
+
 
     try {
         const userId = parseInt(id);
@@ -109,7 +108,7 @@ const deleteUser = async (req, res) => {
         });
 
         if (!user) {
-            console.log(`[DEBUG] User not found: ${userId}`);
+
             return res.status(404).json({ error: 'User not found' });
         }
 
@@ -117,13 +116,13 @@ const deleteUser = async (req, res) => {
         await prisma.user.delete({
             where: { id: userId }
         });
-        console.log(`[DEBUG] User deleted from DB: ${userId}`);
+
 
         // Send Email if transporter is configured
         const nodemailer = require('nodemailer');
 
         try {
-            console.log(`[DEBUG] Configuring Transporter. Host: ${process.env.SMTP_HOST}`);
+
             const transporter = nodemailer.createTransport({
                 service: "gmail",
                 auth: {
@@ -142,7 +141,7 @@ const deleteUser = async (req, res) => {
             };
 
             const info = await transporter.sendMail(mailOptions);
-            console.log(`[DEBUG] Email sent: ${info.messageId}`);
+
 
         } catch (emailError) {
             console.error('[DEBUG] Error sending email:', emailError);
@@ -447,34 +446,35 @@ const createAdmin = async (req, res) => {
 // Upload Avatar
 const uploadAvatar = async (req, res) => {
     try {
+
+
         if (!req.file) {
             return res.status(400).json({ message: 'No file uploaded' });
         }
 
+        // Require userId to be provided
+        if (!req.body.userId) {
+            return res.status(400).json({ message: 'User ID is required' });
+        }
+
         // The file is already saved by multer middleware
-        // Construct the public URL (assuming express static serves public folder)
-        // Adjust the path based on how you serve static files. 
-        // If 'public' is served at root, then: /uploads/filename
+        // Construct the public URL
         const avatarUrl = `/uploads/${req.file.filename}`;
 
-        // If we want to save this to the DB immediately associated with a user, we need userId in body
-        // But the middleware might handle specific user association or specific updates
-        // Based on previous contexts, let's assume this might be just an upload that returns the URL
-        // OR checks for userId.
 
-        // If userId is provided in body, update user
-        if (req.body.userId) {
-            await prisma.userInfo.upsert({
-                where: { userId: parseInt(req.body.userId) },
-                create: {
-                    userId: parseInt(req.body.userId),
-                    profilepic: avatarUrl
-                },
-                update: {
-                    profilepic: avatarUrl
-                }
-            });
-        }
+        // Update user's profile picture in the database
+        const updatedUserInfo = await prisma.userInfo.upsert({
+            where: { userId: parseInt(req.body.userId) },
+            create: {
+                userId: parseInt(req.body.userId),
+                profilepic: avatarUrl
+            },
+            update: {
+                profilepic: avatarUrl
+            }
+        });
+
+
 
         res.json({
             message: 'Avatar uploaded successfully',
@@ -482,8 +482,8 @@ const uploadAvatar = async (req, res) => {
         });
 
     } catch (error) {
-        console.error('Upload avatar error:', error);
-        res.status(500).json({ message: 'Server error during upload' });
+        console.error('[ERROR] Upload avatar error:', error);
+        res.status(500).json({ message: 'Server error during upload', error: error.message });
     }
 };
 
