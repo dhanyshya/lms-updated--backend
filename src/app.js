@@ -21,6 +21,22 @@ app.use('/subscriptions', subscriptionRoutes);
 app.use('/academic-profile', academicProfileRoutes);
 app.use('/courses', courseRoutes);
 
+const categoryRoutes = require('./routes/category.routes');
+app.use('/categories', categoryRoutes);
+
+const boardRoutes = require('./routes/board.routes');
+app.use('/boards', boardRoutes);
+
+const stateRoutes = require('./routes/state.routes');
+app.use('/states', stateRoutes);
+
+const examRoutes = require('./routes/exam.routes');
+
+app.use('/exams', examRoutes);
+
+const streamRoutes = require('./routes/stream.routes');
+app.use('/streams', streamRoutes);
+
 // Serve static files
 const path = require('path');
 app.use('/uploads', express.static(path.join(__dirname, '../public/uploads')));
