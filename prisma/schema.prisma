@@ -21,8 +21,9 @@ model User {
   gender          String?
   isActive        Boolean              @default(true)
   token           Token?
-  academicProfile UserAcademicProfile?
+
   userInfo        UserInfo?
+  academicProfile UserAcademicProfile?
 }
 
 model UserInfo {
@@ -68,6 +69,7 @@ model Category {
   boards    Board[]
   exams     Exam[]
   streams   Stream[]
+  academicProfiles UserAcademicProfile[]
 }
 
 model Board {
@@ -77,6 +79,7 @@ model Board {
   states    state[]
   categories Category[]
   streams   Stream[]
+  academicProfiles UserAcademicProfile[]
 }
 
 model state {
@@ -86,6 +89,7 @@ model state {
   createdAt DateTime @default(now())
   board     Board    @relation(fields: [board_id], references: [id], onDelete: Cascade)
   mediums   Medium[]
+  academicProfiles UserAcademicProfile[]
 }
 
 model Medium {
@@ -96,31 +100,50 @@ model Medium {
   createdAt DateTime @default(now())
 
   @@map("medium")
+  academicProfiles UserAcademicProfile[]
 }
+
+
+
+
 
 model UserAcademicProfile {
   id         Int      @id @default(autoincrement())
   userId     Int      @unique @map("user_id")
-  classLevel Int?     @map("class_level")
+  
+  // Fields storing Names as requested
+  category   String?
   board      String?
   state      String?
   medium     String?
-  examType   String?  @map("exam_type")
+  stream     String?
+  exam       String?
+  
+  // Helper ID for Medium Relation (since Name is not unique)
+  mediumId   Int?     @map("medium_id")
+
+  schoolName String?  @map("school_name")
   createdAt  DateTime @default(now()) @map("created_at")
   updatedAt  DateTime @updatedAt @map("updated_at")
-  schoolName String?  @map("school_name")
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  // Relations
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categoryRel Category? @relation(fields: [category], references: [name])
+  boardRel    Board?    @relation(fields: [board], references: [name])
+  stateRel    state?    @relation(fields: [state], references: [name])
+  examRel     Exam?     @relation(fields: [exam], references: [name])
+  mediumRel   Medium?   @relation(fields: [mediumId], references: [id])
+  streamRel   Stream?   @relation(fields: [stream], references: [name])
 
   @@map("user_academic_profile")
 }
-
 
 model Exam {
   id        Int      @id @default(autoincrement())
   name      String   @unique
   createdAt DateTime @default(now())
   categories Category[]
+  academicProfiles UserAcademicProfile[]
 }
 
 model Stream {
@@ -129,4 +152,5 @@ model Stream {
   createdAt DateTime @default(now())
   boards    Board[]
   categories Category[]
+  academicProfiles UserAcademicProfile[]
 }

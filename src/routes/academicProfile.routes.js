@@ -9,7 +9,7 @@ router.get('/:userId', academicProfileController.getAcademicProfile);
 router.post('/save', academicProfileController.saveAcademicProfile);
 
 // Update class level (for class 1-12 selection)
-router.post('/class-level', academicProfileController.updateClassLevel);
+
 
 // Update board selection (CBSE, ICSE, IGCSE, State Board)
 router.post('/board', academicProfileController.updateBoardSelection);
@@ -19,5 +19,6 @@ router.post('/exam-type', academicProfileController.updateExamType);
 
 // Update state and medium (for state board selection)
 router.post('/state-medium', academicProfileController.updateStateAndMedium);
+router.post('/stream', academicProfileController.updateStream);
 
 module.exports = router;
