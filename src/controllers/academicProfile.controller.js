@@ -3,7 +3,7 @@ const prisma = require('../config/prisma');
 /* CREATE/UPDATE ACADEMIC PROFILE */
 /* CREATE/UPDATE ACADEMIC PROFILE */
 exports.saveAcademicProfile = async (req, res) => {
-    const { userId, classLevel, board, state, medium, examType, schoolName } = req.body;
+    const { userId, classLevel, board, state, medium, stream, examType, schoolName } = req.body;
 
     try {
         // Validate required fields
@@ -45,6 +45,7 @@ exports.saveAcademicProfile = async (req, res) => {
                 board: board || null,
                 state: state || null,
                 medium: medium || null,
+                stream: stream || null,
                 examType: examType || null,
                 schoolName: schoolName === undefined ? undefined : (schoolName || null)
             },
@@ -54,6 +55,7 @@ exports.saveAcademicProfile = async (req, res) => {
                 board: board || null,
                 state: state || null,
                 medium: medium || null,
+                stream: stream || null,
                 examType: examType || null,
                 schoolName: schoolName || null
             }

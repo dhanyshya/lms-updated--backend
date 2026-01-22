@@ -18,7 +18,8 @@ const getAllUsers = async (req, res) => {
                         board: true,
                         state: true,
                         medium: true,
-                        exam: true
+                        exam: true,
+                        stream: true
                     }
                 }
             }
@@ -47,6 +48,7 @@ const getAllUsers = async (req, res) => {
                 board: user.academicProfile?.board || "-",
                 state: user.academicProfile?.state || "-",
                 medium: user.academicProfile?.medium || "-",
+                stream: user.academicProfile?.stream || "-",
                 exam: user.academicProfile?.exam || "-",
             };
         });
@@ -272,30 +274,26 @@ const getClassWiseStats = async (req, res) => {
             "Competitive Exams": 0
         };
 
-        // Count aspirants for Competitive Exams
-        const aspirantCount = await prisma.user.count({
-            where: {
-                role: {
-                    equals: 'aspirant',
-                    mode: 'insensitive'
-                }
-            }
-        });
-        stats["Competitive Exams"] = aspirantCount;
-
-        // Get class-level data for students
         const profiles = await prisma.userAcademicProfile.findMany({
             select: {
-                classLevel: true
+                category: true
             }
         });
 
         profiles.forEach(p => {
-            if (p.classLevel) {
-                if (p.classLevel >= 1 && p.classLevel <= 5) stats["Class 1–5"]++;
-                else if (p.classLevel >= 6 && p.classLevel <= 8) stats["Class 6–8"]++;
-                else if (p.classLevel >= 9 && p.classLevel <= 10) stats["Class 9–10"]++;
-                else if (p.classLevel >= 11 && p.classLevel <= 12) stats["Class 11–12"]++;
+            const category = p.category;
+            if (category) {
+                if (['Class 1', 'Class 2', 'Class 3', 'Class 4', 'Class 5'].includes(category)) {
+                    stats["Class 1–5"]++;
+                } else if (['Class 6', 'Class 7', 'Class 8'].includes(category)) {
+                    stats["Class 6–8"]++;
+                } else if (['Class 9', 'Class 10'].includes(category)) {
+                    stats["Class 9–10"]++;
+                } else if (['Class 11', 'Class 12'].includes(category)) {
+                    stats["Class 11–12"]++;
+                } else if (category === 'Aspirant') {
+                    stats["Competitive Exams"]++;
+                }
             }
         });
 

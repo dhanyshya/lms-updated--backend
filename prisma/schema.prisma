@@ -116,6 +116,7 @@ model UserAcademicProfile {
   board      String?
   state      String?
   medium     String?
+  stream     String?
   exam       String?
   
   // Helper ID for Medium Relation (since Name is not unique)
@@ -132,6 +133,7 @@ model UserAcademicProfile {
   stateRel    state?    @relation(fields: [state], references: [name])
   examRel     Exam?     @relation(fields: [exam], references: [name])
   mediumRel   Medium?   @relation(fields: [mediumId], references: [id])
+  streamRel   Stream?   @relation(fields: [stream], references: [name])
 
   @@map("user_academic_profile")
 }
@@ -150,4 +152,5 @@ model Stream {
   createdAt DateTime @default(now())
   boards    Board[]
   categories Category[]
+  academicProfiles UserAcademicProfile[]
 }
