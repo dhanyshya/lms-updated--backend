@@ -13,8 +13,12 @@ const getAllUsers = async (req, res) => {
                 isActive: true,
                 academicProfile: {
                     select: {
-                        classLevel: true,
-                        examType: true
+                        schoolName: true,
+                        category: true,
+                        board: true,
+                        state: true,
+                        medium: true,
+                        exam: true
                     }
                 }
             }
@@ -23,20 +27,27 @@ const getAllUsers = async (req, res) => {
         // Transform data to match frontend expectations if necessary
         const formattedUsers = users.map(user => {
             let classOrExam = "-";
-            // console.log(`[DEBUG] User ${user.id} (${user.name}): profile found?`, !!user.academicProfile); 
             if (user.academicProfile) {
-                // console.log(`[DEBUG] Profile data:`, user.academicProfile);
-                if (user.academicProfile.examType) {
-                    classOrExam = user.academicProfile.examType.toUpperCase();
-                } else if (user.academicProfile.classLevel) {
-                    classOrExam = `Class ${user.academicProfile.classLevel}`;
+                // Determine what to show in "Class / Exam" column
+                // Prioritize Exam if present, otherwise Category
+                if (user.academicProfile.exam) {
+                    classOrExam = user.academicProfile.exam;
+                } else if (user.academicProfile.category) {
+                    classOrExam = user.academicProfile.category;
                 }
             }
             return {
                 ...user,
                 phone: user.phone ? user.phone.toString() : "-",
                 plan: user.role === 'admin' ? '-' : 'Standard', // Placeholder
-                classOrExam
+                classOrExam,
+                // Flatten new fields for easier frontend access
+                schoolName: user.academicProfile?.schoolName || "-",
+                category: user.academicProfile?.category || "-",
+                board: user.academicProfile?.board || "-",
+                state: user.academicProfile?.state || "-",
+                medium: user.academicProfile?.medium || "-",
+                exam: user.academicProfile?.exam || "-",
             };
         });
 
