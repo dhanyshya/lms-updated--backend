@@ -3,7 +3,7 @@ const prisma = require('../config/prisma');
 /* CREATE/UPDATE ACADEMIC PROFILE */
 /* CREATE/UPDATE ACADEMIC PROFILE */
 exports.saveAcademicProfile = async (req, res) => {
-    const { userId, classLevel, board, state, medium, stream, examType, schoolName } = req.body;
+    const { userId, category, board, state, medium, examType, schoolName, stream } = req.body;
 
     try {
         // Validate required fields
@@ -22,14 +22,16 @@ exports.saveAcademicProfile = async (req, res) => {
 
         // Determine target role based on input
         let targetRole = null;
+
         if (examType) {
             // If exam type is provided (e.g. NEET, JEE), they are an Aspirant
             targetRole = 'aspirant';
-        } else if (classLevel) {
+        } else if (category && category.match(/Class \d+/i)) {
+            // If category is "Class 1" through "Class 12", they are a Student
             targetRole = 'student';
         }
 
-        // If a role change is implied, update the User record first
+        // Update user role if determined
         if (targetRole) {
             await prisma.user.update({
                 where: { id: parseInt(userId) },
@@ -38,26 +40,30 @@ exports.saveAcademicProfile = async (req, res) => {
         }
 
         // Create or update academic profile
+        // Construct update data dynamically to facilitate partial updates (PATCH behavior)
+        // Prisma ignores 'undefined' fields in update, allowing us to only change what's sent.
+
+        const updateData = {};
+        if (category !== undefined) updateData.category = category;
+        if (board !== undefined) updateData.board = board;
+        if (state !== undefined) updateData.state = state;
+        if (medium !== undefined) updateData.medium = medium;
+        if (examType !== undefined) updateData.exam = examType;
+        if (schoolName !== undefined) updateData.schoolName = schoolName;
+        if (stream !== undefined) updateData.stream = stream;
+
         const academicProfile = await prisma.userAcademicProfile.upsert({
             where: { userId: parseInt(userId) },
-            update: {
-                classLevel: classLevel ? parseInt(classLevel) : null,
-                board: board || null,
-                state: state || null,
-                medium: medium || null,
-                stream: stream || null,
-                examType: examType || null,
-                schoolName: schoolName === undefined ? undefined : (schoolName || null)
-            },
+            update: updateData,
             create: {
                 userId: parseInt(userId),
-                classLevel: classLevel ? parseInt(classLevel) : null,
+                category: category || null,
                 board: board || null,
                 state: state || null,
                 medium: medium || null,
-                stream: stream || null,
-                examType: examType || null,
-                schoolName: schoolName || null
+                exam: examType || null,
+                schoolName: schoolName || null,
+                stream: stream || null
             }
         });
 
@@ -93,35 +99,6 @@ exports.getAcademicProfile = async (req, res) => {
     }
 };
 
-/*   UPDATE CLASS LEVEL  */
-exports.updateClassLevel = async (req, res) => {
-    const { userId, classLevel } = req.body;
-
-    try {
-        if (!userId || !classLevel) {
-            return res.status(400).json({ message: 'User ID and class level are required' });
-        }
-
-        const profile = await prisma.userAcademicProfile.upsert({
-            where: { userId: parseInt(userId) },
-            update: { classLevel: parseInt(classLevel) },
-            create: {
-                userId: parseInt(userId),
-                classLevel: parseInt(classLevel)
-            }
-        });
-
-        res.json({
-            message: 'Class level updated successfully',
-            profile
-        });
-
-    } catch (error) {
-        console.error('Update class level error:', error);
-        res.status(500).json({ message: 'Server error', error: error.message });
-    }
-};
-
 /*  UPDATE BOARD SELECTION  */
 exports.updateBoardSelection = async (req, res) => {
     const { userId, board, state, medium } = req.body;
@@ -135,14 +112,17 @@ exports.updateBoardSelection = async (req, res) => {
             where: { userId: parseInt(userId) },
             update: {
                 board,
-                state: state || null,
-                medium: medium || null
+                // If board changes, clear state/medium/stream to force re-selection logic
+                state: null,
+                medium: null,
+                stream: null
             },
             create: {
                 userId: parseInt(userId),
                 board,
-                state: state || null,
-                medium: medium || null
+                state: null,
+                medium: null,
+                stream: null
             }
         });
 
@@ -168,10 +148,10 @@ exports.updateExamType = async (req, res) => {
 
         const profile = await prisma.userAcademicProfile.upsert({
             where: { userId: parseInt(userId) },
-            update: { examType },
+            update: { exam: examType },
             create: {
                 userId: parseInt(userId),
-                examType
+                exam: examType
             }
         });
 
@@ -219,11 +199,41 @@ exports.updateStateAndMedium = async (req, res) => {
     }
 };
 
+/* UPDATE STREAM */
+exports.updateStream = async (req, res) => {
+    const { userId, stream } = req.body;
+
+    try {
+        if (!userId || !stream) {
+            return res.status(400).json({ message: 'User ID and stream are required' });
+        }
+
+        const profile = await prisma.userAcademicProfile.upsert({
+            where: { userId: parseInt(userId) },
+            update: { stream },
+            create: {
+                userId: parseInt(userId),
+                stream
+            }
+        });
+
+        res.json({
+            message: 'Stream updated successfully',
+            profile
+        });
+
+    } catch (error) {
+        console.error('Update stream error:', error);
+        res.status(500).json({ message: 'Server error', error: error.message });
+    }
+};
+
 module.exports = {
     saveAcademicProfile: exports.saveAcademicProfile,
     getAcademicProfile: exports.getAcademicProfile,
-    updateClassLevel: exports.updateClassLevel,
+    // updateClassLevel: exports.updateClassLevel,
     updateBoardSelection: exports.updateBoardSelection,
     updateExamType: exports.updateExamType,
-    updateStateAndMedium: exports.updateStateAndMedium
+    updateStateAndMedium: exports.updateStateAndMedium,
+    updateStream: exports.updateStream
 };
