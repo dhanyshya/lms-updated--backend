@@ -15,9 +15,11 @@ app.use('/auth', authRoutes);
 app.use('/users', userRoutes);
 const subscriptionRoutes = require('./routes/subscription.routes');
 const academicProfileRoutes = require('./routes/academicProfile.routes');
+const courseRoutes = require('./routes/course.routes');
 
 app.use('/subscriptions', subscriptionRoutes);
 app.use('/academic-profile', academicProfileRoutes);
+app.use('/courses', courseRoutes);
 
 // Serve static files
 const path = require('path');

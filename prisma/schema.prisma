@@ -8,48 +8,46 @@ datasource db {
 }
 
 model User {
-  id       Int      @id @default(autoincrement())
-  email    String   @unique
-  password String?
-  name     String
-  age      Int?
-  gender   String?
-  phone    BigInt?
-
-  role     String   @default("student")
-
-  isActive Boolean @default(true)
-  isVerified Boolean @default(false)
-  createdAt DateTime @default(now())
-  lastLogin DateTime @default(now())
-  token     Token?
+  id              Int                  @id @default(autoincrement())
+  email           String               @unique
+  password        String?
+  name            String
+  age             Int?
+  role            String               @default("student")
+  isVerified      Boolean              @default(false)
+  createdAt       DateTime             @default(now())
+  lastLogin       DateTime             @default(now())
+  phone           BigInt?
+  gender          String?
+  isActive        Boolean              @default(true)
+  token           Token?
   academicProfile UserAcademicProfile?
-  userInfo  UserInfo?
+  userInfo        UserInfo?
 }
 
 model UserInfo {
   id         Int      @id @default(autoincrement())
   userId     Int      @unique @map("user_id")
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   profilepic String?
   state      String?
   district   String?
   pincode    Int?
   createdAt  DateTime @default(now()) @map("created_at")
   updatedAt  DateTime @updatedAt @map("updated_at")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("user_info")
 }
 
 model Token {
-  id                Int      @id @default(autoincrement())
-  userId            Int      @unique
-  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                Int       @id @default(autoincrement())
+  userId            Int       @unique
   otp               String?
   otpExpires        DateTime?
   resetToken        String?
   resetTokenExpires DateTime?
-  createdAt         DateTime @default(now())
+  createdAt         DateTime  @default(now())
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model SubscriptionPlan {
@@ -63,18 +61,72 @@ model SubscriptionPlan {
   updatedAt   DateTime @updatedAt
 }
 
+model Category {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  createdAt DateTime @default(now())
+  boards    Board[]
+  exams     Exam[]
+  streams   Stream[]
+}
+
+model Board {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  createdAt DateTime @default(now())
+  states    state[]
+  categories Category[]
+  streams   Stream[]
+}
+
+model state {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  board_id  Int
+  createdAt DateTime @default(now())
+  board     Board    @relation(fields: [board_id], references: [id], onDelete: Cascade)
+  mediums   Medium[]
+}
+
+model Medium {
+  id        Int      @id @default(autoincrement())
+  name      String
+  stateId   Int      @map("state_id")
+  state     state    @relation(fields: [stateId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@map("medium")
+}
+
 model UserAcademicProfile {
   id         Int      @id @default(autoincrement())
   userId     Int      @unique @map("user_id")
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   classLevel Int?     @map("class_level")
   board      String?
   state      String?
   medium     String?
   examType   String?  @map("exam_type")
-  schoolName String?  @map("school_name")
   createdAt  DateTime @default(now()) @map("created_at")
   updatedAt  DateTime @updatedAt @map("updated_at")
+  schoolName String?  @map("school_name")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
 
   @@map("user_academic_profile")
+}
+
+
+model Exam {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  createdAt DateTime @default(now())
+  categories Category[]
+}
+
+model Stream {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  createdAt DateTime @default(now())
+  boards    Board[]
+  categories Category[]
 }
