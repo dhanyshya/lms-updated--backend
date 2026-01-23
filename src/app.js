@@ -37,6 +37,9 @@ app.use('/exams', examRoutes);
 const streamRoutes = require('./routes/stream.routes');
 app.use('/streams', streamRoutes);
 
+const locationRoutes = require('./routes/location.routes');
+app.use('/api/location', locationRoutes);
+
 // Serve static files
 const path = require('path');
 app.use('/uploads', express.static(path.join(__dirname, '../public/uploads')));
