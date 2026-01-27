@@ -158,6 +158,12 @@ exports.verifyOtp = async (req, res) => {
             data: { lastLogin: new Date() }
         });
 
+        // Check if user needs to complete basic info (age, gender, phone, etc.)
+        const needsBasicInfo = !user.age || !user.gender || !user.phone;
+
+        // Check if user needs to select category/class
+        const needsCategorySelection = !user.academicProfile?.category && !user.academicProfile?.exam;
+
         // Return complete user object for auto-login
         res.json({
             message: 'Email verified successfully',
@@ -173,15 +179,16 @@ exports.verifyOtp = async (req, res) => {
                 district: user.userInfo?.district || null,
                 pincode: user.userInfo?.pincode || null,
                 schoolName: user.academicProfile?.schoolName || null,
-                classLevel: user.academicProfile?.classLevel || null,
+                classLevel: user.academicProfile?.category || null,
                 board: user.academicProfile?.board || null,
-                examType: user.academicProfile?.examType || null,
-                medium: user.academicProfile?.medium || null,
+                examType: user.academicProfile?.exam || null,
                 medium: user.academicProfile?.medium || null,
                 profilepic: user.userInfo?.profilepic || null,
                 isActive: user.isActive,
                 isVerified: user.isVerified
-            }
+            },
+            needsBasicInfo,
+            needsCategorySelection
         });
 
     } catch (error) {
@@ -246,6 +253,12 @@ exports.login = async (req, res) => {
             data: { lastLogin: new Date() }
         });
 
+        // Check if user needs to complete basic info (age, gender, phone, etc.)
+        const needsBasicInfo = !user.age || !user.gender || !user.phone;
+
+        // Check if user needs to select category/class
+        const needsCategorySelection = !user.academicProfile?.category && !user.academicProfile?.exam;
+
         res.json({
             message: 'Login successful',
             user: {
@@ -260,15 +273,16 @@ exports.login = async (req, res) => {
                 district: user.userInfo?.district || null,
                 pincode: user.userInfo?.pincode || null,
                 schoolName: user.academicProfile?.schoolName || null,
-                classLevel: user.academicProfile?.classLevel || null,
+                classLevel: user.academicProfile?.category || null,
                 board: user.academicProfile?.board || null,
-                examType: user.academicProfile?.examType || null,
-                medium: user.academicProfile?.medium || null,
+                examType: user.academicProfile?.exam || null,
                 medium: user.academicProfile?.medium || null,
                 profilepic: user.userInfo?.profilepic || null,
                 isActive: user.isActive,
                 isVerified: user.isVerified
-            }
+            },
+            needsBasicInfo,
+            needsCategorySelection
         });
 
     } catch (error) {
@@ -376,7 +390,7 @@ exports.googleAuth = async (req, res) => {
         const needsBasicInfo = !user.age || !user.gender || !user.phone;
 
         // Check if user needs to select category/class
-        const needsCategorySelection = !user.academicProfile?.classLevel && !user.academicProfile?.examType;
+        const needsCategorySelection = !user.academicProfile?.category && !user.academicProfile?.exam;
 
         res.json({
             message: 'Google login successful',
@@ -392,9 +406,9 @@ exports.googleAuth = async (req, res) => {
                 district: user.userInfo?.district || null,
                 pincode: user.userInfo?.pincode || null,
                 schoolName: user.academicProfile?.schoolName || null,
-                classLevel: user.academicProfile?.classLevel || null,
+                classLevel: user.academicProfile?.category || null,
                 board: user.academicProfile?.board || null,
-                examType: user.academicProfile?.examType || null,
+                examType: user.academicProfile?.exam || null,
                 medium: user.academicProfile?.medium || null,
                 profilepic: user.userInfo?.profilepic || null,
                 isActive: user.isActive,

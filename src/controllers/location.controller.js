@@ -18,12 +18,10 @@ const fetchStatesAndDistricts = async () => {
     try {
         if (cache.statesData) return cache.statesData;
 
-        console.log('Fetching fresh states and districts from GitHub...');
         const response = await axios.get(STATES_DISTRICTS_URL);
 
         if (response.data && response.data.states) {
             cache.statesData = response.data.states;
-            console.log(`Loaded ${cache.statesData.length} states and their districts.`);
             return cache.statesData;
         }
     } catch (error) {
@@ -109,7 +107,6 @@ exports.getPincodesByDistrict = async (req, res) => {
 
         // Fetch from India Post API
         // We search by District Name to get post offices in that district
-        console.log(`Fetching pincodes for district: ${districtName} from India Post API...`);
         const response = await axios.get(`https://api.postalpincode.in/postoffice/${encodeURIComponent(districtName)}`);
 
         if (response.data && response.data[0] && response.data[0].Status === 'Success') {
