@@ -37,6 +37,18 @@ app.use('/exams', examRoutes);
 const streamRoutes = require('./routes/stream.routes');
 app.use('/streams', streamRoutes);
 
+const mediumRoutes = require('./routes/medium.routes');
+app.use('/mediums', mediumRoutes);
+
+const examSyllabusRoutes = require('./routes/examSyllabus.routes');
+app.use('/exam-syllabus', examSyllabusRoutes);
+
+const subjectSyllabusRoutes = require('./routes/subjectSyllabus.routes');
+app.use('/subject-syllabus', subjectSyllabusRoutes);
+
+const paymentRoutes = require('./routes/payment.routes');
+app.use('/payments', paymentRoutes);
+
 const locationRoutes = require('./routes/location.routes');
 app.use('/api/location', locationRoutes);
 

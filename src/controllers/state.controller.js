@@ -46,3 +46,53 @@ exports.getMediumsByState = async (req, res) => {
         res.status(500).json({ message: 'Server error', error: error.message });
     }
 };
+
+/* CREATE STATE */
+exports.createState = async (req, res) => {
+    const { name, boardId } = req.body;
+
+    try {
+        if (!name || !boardId) {
+            return res.status(400).json({ message: 'State name and Board ID are required' });
+        }
+
+        const existingState = await prisma.state.findUnique({
+            where: { name }
+        });
+
+        if (existingState) {
+            return res.status(400).json({ message: 'State already exists' });
+        }
+
+        const state = await prisma.state.create({
+            data: {
+                name,
+                board_id: parseInt(boardId)
+            }
+        });
+
+        res.status(201).json({
+            message: 'State created successfully',
+            state
+        });
+    } catch (error) {
+        console.error('Create state error:', error);
+        res.status(500).json({ message: 'Server error', error: error.message });
+    }
+};
+
+/* DELETE STATE */
+exports.deleteState = async (req, res) => {
+    const { id } = req.params;
+
+    try {
+        await prisma.state.delete({
+            where: { id: parseInt(id) }
+        });
+
+        res.json({ message: 'State deleted successfully' });
+    } catch (error) {
+        console.error('Delete state error:', error);
+        res.status(500).json({ message: 'Server error', error: error.message });
+    }
+};

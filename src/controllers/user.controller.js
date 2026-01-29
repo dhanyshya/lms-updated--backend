@@ -11,6 +11,18 @@ const getAllUsers = async (req, res) => {
                 role: true,
                 phone: true,
                 isActive: true,
+                payments: {
+                    where: {
+                        status: 'Success'
+                    },
+                    orderBy: {
+                        date: 'desc'
+                    },
+                    take: 1,
+                    select: {
+                        planName: true
+                    }
+                },
                 academicProfile: {
                     select: {
                         schoolName: true,
@@ -40,7 +52,7 @@ const getAllUsers = async (req, res) => {
             return {
                 ...user,
                 phone: user.phone ? user.phone.toString() : "-",
-                plan: user.role === 'admin' ? '-' : 'Standard', // Placeholder
+                plan: user.role === 'admin' ? '-' : (user.payments[0]?.planName || "-"),
                 classOrExam,
                 // Flatten new fields for easier frontend access
                 schoolName: user.academicProfile?.schoolName || "-",
@@ -74,11 +86,31 @@ const getUserStats = async (req, res) => {
             }
         });
 
-        // TODO: Calculate from Payment table when implemented
-        // For now, return placeholder value
-        const totalRevenue = 0;
+        const aspirantCount = await prisma.user.count({
+            where: {
+                role: {
+                    equals: 'aspirant',
+                    mode: 'insensitive'
+                }
+            }
+        });
 
-        res.json({ count, studentCount, totalRevenue });
+        // "Active Courses" are the total number of syllabi uploaded
+        const examSyllabiCount = await prisma.examSyllabus.count();
+        const subjectSyllabiCount = await prisma.subjectSyllabus.count();
+        const activeCourses = examSyllabiCount + subjectSyllabiCount;
+
+        const totalRevenueResult = await prisma.paymentDetail.aggregate({
+            _sum: {
+                amount: true
+            },
+            where: {
+                status: 'Success'
+            }
+        });
+        const totalRevenue = totalRevenueResult._sum.amount || 0;
+
+        res.json({ count, studentCount, aspirantCount, activeCourses, totalRevenue });
     } catch (error) {
         console.error("Error in getUserStats:", error);
         res.status(500).json({ error: 'Error fetching user stats', details: error.message });
@@ -480,12 +512,51 @@ const uploadAvatar = async (req, res) => {
     }
 };
 
+// Get monthly revenue stats for graph
+const getMonthlyRevenueStats = async (req, res) => {
+    try {
+        const currentYear = new Date().getFullYear();
+        const startOfYear = new Date(currentYear, 0, 1);
+        const endOfYear = new Date(currentYear, 11, 31, 23, 59, 59);
+
+        const payments = await prisma.paymentDetail.findMany({
+            where: {
+                status: 'Success',
+                date: {
+                    gte: startOfYear,
+                    lte: endOfYear
+                }
+            },
+            select: {
+                amount: true,
+                date: true
+            }
+        });
+
+        // Initialize 12 months with 0
+        const monthlyRevenue = new Array(12).fill(0);
+
+        payments.forEach(payment => {
+            const month = new Date(payment.date).getMonth(); // 0-11
+            monthlyRevenue[month] += payment.amount;
+        });
+
+        // Return data format expected by frontend series
+        res.json({ series: [{ name: "Revenue", data: monthlyRevenue }] });
+
+    } catch (error) {
+        console.error("Error in getMonthlyRevenueStats:", error);
+        res.status(500).json({ error: 'Error fetching revenue stats', details: error.message });
+    }
+};
+
 module.exports = {
     getAllUsers,
     getUserStats,
     deleteUser,
     updateUserProfile,
     getClassWiseStats,
+    getMonthlyRevenueStats,
     updateActiveStatus,
     toggleAccountStatus,
     createAdmin,
