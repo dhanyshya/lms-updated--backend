@@ -8,28 +8,31 @@ datasource db {
 }
 
 model User {
-  id              Int                  @id @default(autoincrement())
-  email           String               @unique
-  password        String?
-  name            String
-  age             Int?
-  role            String               @default("student")
-  isVerified      Boolean              @default(false)
-  createdAt       DateTime             @default(now())
-  lastLogin       DateTime             @default(now())
-  phone           BigInt?
-  gender          String?
-  isActive        Boolean              @default(true)
-  token           Token?
+  id         Int      @id @default(autoincrement())
+  email      String   @unique
+  password   String?
+  name       String
+  age        Int?
+  role       String   @default("student")
+  isVerified Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  lastLogin  DateTime @default(now())
+  phone      BigInt?
+  gender     String?
+  isActive   Boolean  @default(true)
+  token      Token?
 
   userInfo        UserInfo?
   academicProfile UserAcademicProfile?
+  planId          Int?                 @map("plan_id")
+  plan            SubscriptionPlan?    @relation(fields: [planId], references: [id])
+  payments        PaymentDetail[]
 }
 
 model UserInfo {
   id         Int      @id @default(autoincrement())
   userId     Int      @unique @map("user_id")
-  profilepic String?
+  profilepic String? // Stores image URL/path
   state      String?
   district   String?
   pincode    Int?
@@ -60,74 +63,76 @@ model SubscriptionPlan {
   features    String
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+  users       User[]
 }
 
 model Category {
-  id        Int      @id @default(autoincrement())
-  name      String   @unique
-  createdAt DateTime @default(now())
-  boards    Board[]
-  exams     Exam[]
-  streams   Stream[]
+  id               Int                   @id @default(autoincrement())
+  name             String                @unique
+  createdAt        DateTime              @default(now())
+  boards           Board[]
+  exams            Exam[]
+  streams          Stream[]
   academicProfiles UserAcademicProfile[]
+  syllabi          ExamSyllabus[]
+  subjectSyllabi   SubjectSyllabus[]
 }
 
 model Board {
-  id        Int      @id @default(autoincrement())
-  name      String   @unique
-  createdAt DateTime @default(now())
-  states    state[]
-  categories Category[]
-  streams   Stream[]
+  id               Int                   @id @default(autoincrement())
+  name             String                @unique
+  createdAt        DateTime              @default(now())
+  states           state[]
+  categories       Category[]
+  streams          Stream[]
   academicProfiles UserAcademicProfile[]
+  subjectSyllabi   SubjectSyllabus[]
 }
 
 model state {
-  id        Int      @id @default(autoincrement())
-  name      String   @unique
-  board_id  Int
-  createdAt DateTime @default(now())
-  board     Board    @relation(fields: [board_id], references: [id], onDelete: Cascade)
-  mediums   Medium[]
+  id               Int                   @id @default(autoincrement())
+  name             String                @unique
+  board_id         Int
+  createdAt        DateTime              @default(now())
+  board            Board                 @relation(fields: [board_id], references: [id], onDelete: Cascade)
+  mediums          Medium[]
   academicProfiles UserAcademicProfile[]
+  subjectSyllabi   SubjectSyllabus[]
 }
 
 model Medium {
-  id        Int      @id @default(autoincrement())
-  name      String
-  stateId   Int      @map("state_id")
-  state     state    @relation(fields: [stateId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
+  id               Int                   @id @default(autoincrement())
+  name             String
+  stateId          Int                   @map("state_id")
+  state            state                 @relation(fields: [stateId], references: [id], onDelete: Cascade)
+  createdAt        DateTime              @default(now())
+  academicProfiles UserAcademicProfile[]
+  subjectSyllabi   SubjectSyllabus[]
 
   @@map("medium")
-  academicProfiles UserAcademicProfile[]
 }
 
-
-
-
-
 model UserAcademicProfile {
-  id         Int      @id @default(autoincrement())
-  userId     Int      @unique @map("user_id")
-  
+  id     Int @id @default(autoincrement())
+  userId Int @unique @map("user_id")
+
   // Fields storing Names as requested
-  category   String?
-  board      String?
-  state      String?
-  medium     String?
-  stream     String?
-  exam       String?
-  
+  category String?
+  board    String?
+  state    String?
+  medium   String?
+  stream   String?
+  exam     String?
+
   // Helper ID for Medium Relation (since Name is not unique)
-  mediumId   Int?     @map("medium_id")
+  mediumId Int? @map("medium_id")
 
   schoolName String?  @map("school_name")
   createdAt  DateTime @default(now()) @map("created_at")
   updatedAt  DateTime @updatedAt @map("updated_at")
 
   // Relations
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   categoryRel Category? @relation(fields: [category], references: [name])
   boardRel    Board?    @relation(fields: [board], references: [name])
   stateRel    state?    @relation(fields: [state], references: [name])
@@ -139,18 +144,80 @@ model UserAcademicProfile {
 }
 
 model Exam {
-  id        Int      @id @default(autoincrement())
-  name      String   @unique
-  createdAt DateTime @default(now())
-  categories Category[]
+  id               Int                   @id @default(autoincrement())
+  name             String                @unique
+  createdAt        DateTime              @default(now())
+  categories       Category[]
   academicProfiles UserAcademicProfile[]
+  syllabi          ExamSyllabus[]
+}
+
+model ExamSyllabus {
+  id        Int      @id @default(autoincrement())
+  examId    Int      @map("exam_id")
+  filePath  String   @map("file_path") // Store relative path e.g., "uploads/syllabus.pdf"
+  fileName  String   @map("file_name") // Original file name
+  createdAt DateTime @default(now())
+  
+  // Relations
+  exam      Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  
+  // Link to Category (Specifically for Aspirant use cases)
+  category     String?   @map("category_name")
+  categoryRel  Category? @relation(fields: [category], references: [name])
+
+  @@map("exam_syllabus")
 }
 
 model Stream {
-  id        Int      @id @default(autoincrement())
-  name      String   @unique
-  createdAt DateTime @default(now())
-  boards    Board[]
-  categories Category[]
+  id               Int                   @id @default(autoincrement())
+  name             String                @unique
+  createdAt        DateTime              @default(now())
+  boards           Board[]
+  categories       Category[]
   academicProfiles UserAcademicProfile[]
+  subjectSyllabi   SubjectSyllabus[]
+}
+
+model SubjectSyllabus {
+  id           Int      @id @default(autoincrement())
+  subjectName  String   @map("subject_name")
+  
+  category     String   @map("category_name")
+  board        String   @map("board_name")
+  state        String?  @map("state_name")
+  medium       String?  @map("medium_name")
+  stream       String?  @map("stream_name")
+  
+  mediumId     Int?     @map("medium_id")
+  
+  filePath     String   @map("file_path")
+  fileName     String   @map("file_name")
+  createdAt    DateTime @default(now())
+
+  // Relations
+  categoryRel  Category @relation(fields: [category], references: [name])
+  boardRel     Board    @relation(fields: [board], references: [name])
+  stateRel     state?   @relation(fields: [state], references: [name])
+  mediumRel    Medium?  @relation(fields: [mediumId], references: [id])
+  streamRel    Stream?  @relation(fields: [stream], references: [name])
+
+  @@map("subject_syllabus")
+}
+
+model PaymentDetail {
+  id            Int      @id @default(autoincrement())
+  userId        Int?     @map("user_id")
+  user          User?    @relation(fields: [userId], references: [id])
+  transactionId String   @unique @map("transaction_id")
+  userName      String   @map("user_name")
+  planName      String?  @map("plan_name")
+  amount        Float
+  date          DateTime @default(now())
+  method        String
+  status        String
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@map("payment_details")
 }

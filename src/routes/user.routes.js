@@ -6,6 +6,7 @@ const upload = require('../middleware/upload');
 router.get('/', userController.getAllUsers);
 router.get('/stats', userController.getUserStats);
 router.get('/stats/class-wise', userController.getClassWiseStats);
+router.get('/stats/revenue', userController.getMonthlyRevenueStats);
 router.post('/active', userController.updateActiveStatus);
 router.post('/status', userController.toggleAccountStatus); // Toggle Enable/Disable
 router.delete('/:id', userController.deleteUser);
