@@ -1,46 +1,38 @@
 const prisma = require('../config/prisma');
 const fs = require('fs');
 const path = require('path');
-const { DeleteObjectCommand } = require("@aws-sdk/client-s3");
-const { s3Client, BUCKET_NAME } = require("../config/s3.config");
-
-// Helper to delete S3 object
-const deleteS3Object = async (key) => {
-    try {
-        const command = new DeleteObjectCommand({
-            Bucket: BUCKET_NAME,
-            Key: key,
-        });
-        await s3Client.send(command);
-    } catch (error) {
-        console.error('Error deleting S3 object:', error);
-    }
-};
+const { deleteFileFromS3 } = require('../utils/s3.utils');
 
 // Upload Syllabus
 const uploadSyllabus = async (req, res) => {
     try {
         const { examId, existingPath, existingName } = req.body;
-        const file = req.file;
+        const file = req.file; // This might be undefined if we uploaded directly from frontend!
 
-        if (!file && !existingPath) {
-            return res.status(400).json({ error: 'No file uploaded or provided' });
+        // If direct frontend upload (recommended), logic is simpler:
+        // We just get file path/name from body. 
+        // BUT current code assumes multer might handle it too.
+        // Let's support both or focus on the main flow.
+        // Frontend uses S3 upload -> sends existingPath/Name.
+
+        if (!existingPath) {
+            // If multer upload is not used, and no path provided
+            return res.status(400).json({ error: 'No file path provided' });
         }
 
         if (!examId) {
-            if (file && file.key) await deleteS3Object(file.key);
+            // If manual cleanup needed? But file is already on S3 via frontend. 
+            // We can optionally delete it if metadata save fails.
+            if (existingPath) await deleteFileFromS3(existingPath);
             return res.status(400).json({ error: 'Exam ID is required' });
         }
-
-        const filePathToSave = file ? file.location : existingPath;
-        const fileNameToSave = file ? file.originalname : existingName;
 
         const newSyllabus = await prisma.examSyllabus.create({
             data: {
                 examId: parseInt(examId),
                 category: req.body.category || 'Aspirant',
-                filePath: filePathToSave,
-                fileName: fileNameToSave
+                filePath: existingPath,
+                fileName: existingName
             },
             include: {
                 exam: true,
@@ -52,8 +44,9 @@ const uploadSyllabus = async (req, res) => {
 
     } catch (error) {
         console.error('Error uploading syllabus:', error);
-        if (req.file && req.file.key) {
-            await deleteS3Object(req.file.key);
+        // Cleanup orphaned S3 file
+        if (req.body.existingPath) {
+            await deleteFileFromS3(req.body.existingPath);
         }
         res.status(500).json({ error: 'Failed to upload syllabus' });
     }
@@ -96,25 +89,9 @@ const deleteSyllabus = async (req, res) => {
             return res.status(404).json({ error: 'Syllabus not found' });
         }
 
-        // Delete from S3 or local filesystem
+        // Delete from S3
         if (syllabus.filePath) {
-            if (syllabus.filePath.startsWith('http')) {
-                try {
-                    const url = new URL(syllabus.filePath);
-                    const key = url.pathname.startsWith('/' + BUCKET_NAME)
-                        ? url.pathname.replace('/' + BUCKET_NAME + '/', '')
-                        : url.pathname.substring(1);
-                    await deleteS3Object(key);
-                } catch (e) {
-                    console.error('Failed to parse S3 URL for deletion:', syllabus.filePath);
-                }
-            } else {
-                const fileName = path.basename(syllabus.filePath);
-                const absolutePath = path.join(__dirname, '../../public/uploads', fileName);
-                if (fs.existsSync(absolutePath)) {
-                    fs.unlinkSync(absolutePath);
-                }
-            }
+            await deleteFileFromS3(syllabus.filePath);
         }
 
         // Delete from DB
@@ -140,44 +117,31 @@ const updateSyllabus = async (req, res) => {
             return res.status(400).json({ error: 'Invalid ID' });
         }
 
-        const { examId, category } = req.body;
-        const file = req.file;
+        const { examId, category, existingPath, existingName } = req.body;
+        // frontend sends existingPath for the NEW file if it uploaded one.
 
         const existingSyllabus = await prisma.examSyllabus.findUnique({
             where: { id: parsedId }
         });
 
         if (!existingSyllabus) {
-            if (file && file.key) await deleteS3Object(file.key);
+            if (existingPath) await deleteFileFromS3(existingPath);
             return res.status(404).json({ error: 'Syllabus not found' });
         }
 
         let filePath = existingSyllabus.filePath;
         let fileName = existingSyllabus.fileName;
 
-        if (file) {
-            // Delete old file
+        // Check if a new file path is provided (meaning a replacement happened)
+        // AND it is different from the old one
+        if (existingPath && existingPath !== existingSyllabus.filePath) {
+            // Delete old file from S3
             if (existingSyllabus.filePath) {
-                if (existingSyllabus.filePath.startsWith('http')) {
-                    try {
-                        const url = new URL(existingSyllabus.filePath);
-                        const key = url.pathname.startsWith('/' + BUCKET_NAME)
-                            ? url.pathname.replace('/' + BUCKET_NAME + '/', '')
-                            : url.pathname.substring(1);
-                        await deleteS3Object(key);
-                    } catch (e) {
-                        console.error('Failed to parse old S3 URL for deletion:', existingSyllabus.filePath);
-                    }
-                } else {
-                    const fileNameOld = path.basename(existingSyllabus.filePath);
-                    const absolutePath = path.join(__dirname, '../../public/uploads', fileNameOld);
-                    if (fs.existsSync(absolutePath)) {
-                        fs.unlinkSync(absolutePath);
-                    }
-                }
+                console.log("Deleting OLD file from S3 during update:", existingSyllabus.filePath);
+                await deleteFileFromS3(existingSyllabus.filePath);
             }
-            filePath = file.location;
-            fileName = file.originalname;
+            filePath = existingPath;
+            fileName = existingName;
         }
 
         const updatedSyllabus = await prisma.examSyllabus.update({
@@ -198,9 +162,10 @@ const updateSyllabus = async (req, res) => {
 
     } catch (error) {
         console.error('Error updating exam syllabus:', error);
-        if (req.file && req.file.key) {
-            await deleteS3Object(req.file.key);
-        }
+        // If we failed to update DB, but had a new file provided, we technically "orphaned" the new file.
+        // Optimally we should maybe delete the NEW file if the DB update failed to keep state consistent?
+        // But usually safer to keep it than lose user data. 
+        // Let's just log.
         res.status(500).json({ error: 'Failed to update syllabus' });
     }
 };

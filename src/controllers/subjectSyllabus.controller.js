@@ -1,45 +1,26 @@
 const prisma = require('../config/prisma');
 const fs = require('fs');
 const path = require('path');
-const { DeleteObjectCommand } = require("@aws-sdk/client-s3");
-const { s3Client, BUCKET_NAME } = require("../config/s3.config");
-
-// Helper to delete S3 object
-const deleteS3Object = async (key) => {
-    try {
-        const command = new DeleteObjectCommand({
-            Bucket: BUCKET_NAME,
-            Key: key,
-        });
-        await s3Client.send(command);
-    } catch (error) {
-        console.error('Error deleting S3 object:', error);
-    }
-};
+const { deleteFileFromS3 } = require('../utils/s3.utils');
 
 // Upload Subject Syllabus
 const uploadSyllabus = async (req, res) => {
     try {
         const { category, board, state, medium, stream, subjectName, existingPath, existingName } = req.body;
-        const file = req.file;
 
-        if (!file && !existingPath) {
-            return res.status(400).json({ error: 'No file uploaded or provided' });
+        if (!existingPath) {
+            return res.status(400).json({ error: 'No file path provided' });
         }
-
-        // multer-s3 provides file.location (URL) and file.key (S3 Key)
-        const filePathToSave = file ? file.location : existingPath;
-        const fileNameToSave = file ? file.originalname : existingName;
 
         // Validation: Category must be Class 1-12
         const classRegex = /^Class ([1-9]|1[0-2])$/;
         if (!classRegex.test(category)) {
-            if (file && file.key) await deleteS3Object(file.key);
+            if (existingPath) await deleteFileFromS3(existingPath);
             return res.status(400).json({ error: 'Syllabus can only be uploaded for Classes 1-12' });
         }
 
         if (!board) {
-            if (file && file.key) await deleteS3Object(file.key);
+            if (existingPath) await deleteFileFromS3(existingPath);
             return res.status(400).json({ error: 'Board is required' });
         }
 
@@ -61,8 +42,12 @@ const uploadSyllabus = async (req, res) => {
                 medium: medium || null,
                 stream: stream || null,
                 mediumId,
-                filePath: filePathToSave,
-                fileName: fileNameToSave
+                filePath: existingPath,
+                fileName: existingName
+            },
+            include: {
+                boardRel: true,
+                stateRel: true
             }
         });
 
@@ -70,8 +55,8 @@ const uploadSyllabus = async (req, res) => {
 
     } catch (error) {
         console.error('Error uploading subject syllabus:', error);
-        if (req.file && req.file.key) {
-            await deleteS3Object(req.file.key);
+        if (req.body.existingPath) {
+            await deleteFileFromS3(req.body.existingPath);
         }
         res.status(500).json({ error: 'Failed to upload syllabus' });
     }
@@ -114,29 +99,9 @@ const deleteSyllabus = async (req, res) => {
             return res.status(404).json({ error: 'Syllabus not found' });
         }
 
-        // Delete from S3 or local filesystem
+        // Delete from S3
         if (syllabus.filePath) {
-            if (syllabus.filePath.startsWith('http')) {
-                // It's an S3 URL, try to extract key
-                // S3 URL format: https://bucket.s3.region.amazonaws.com/key
-                // Or: https://s3.region.amazonaws.com/bucket/key
-                try {
-                    const url = new URL(syllabus.filePath);
-                    const key = url.pathname.startsWith('/' + BUCKET_NAME)
-                        ? url.pathname.replace('/' + BUCKET_NAME + '/', '')
-                        : url.pathname.substring(1);
-                    await deleteS3Object(key);
-                } catch (e) {
-                    console.error('Failed to parse S3 URL for deletion:', syllabus.filePath);
-                }
-            } else {
-                // Local file
-                const fileName = path.basename(syllabus.filePath);
-                const absolutePath = path.join(__dirname, '../../public/uploads', fileName);
-                if (fs.existsSync(absolutePath)) {
-                    fs.unlinkSync(absolutePath);
-                }
-            }
+            await deleteFileFromS3(syllabus.filePath);
         }
 
         // Delete from DB
@@ -162,44 +127,29 @@ const updateSyllabus = async (req, res) => {
             return res.status(400).json({ error: 'Invalid ID' });
         }
 
-        const { category, board, state, medium, stream, subjectName } = req.body;
-        const file = req.file;
+        const { category, board, state, medium, stream, subjectName, existingPath, existingName } = req.body;
 
         const existingSyllabus = await prisma.subjectSyllabus.findUnique({
             where: { id: parsedId }
         });
 
         if (!existingSyllabus) {
-            if (file && file.key) await deleteS3Object(file.key);
+            if (existingPath) await deleteFileFromS3(existingPath);
             return res.status(404).json({ error: 'Syllabus not found' });
         }
 
         let filePath = existingSyllabus.filePath;
         let fileName = existingSyllabus.fileName;
 
-        // If new file uploaded, delete old and update path
-        if (file) {
+        // If new file uploaded (existingPath provided and diff), delete old and update path
+        if (existingPath && existingPath !== existingSyllabus.filePath) {
             // Delete old file
             if (existingSyllabus.filePath) {
-                if (existingSyllabus.filePath.startsWith('http')) {
-                    try {
-                        const url = new URL(existingSyllabus.filePath);
-                        const key = url.pathname.startsWith('/' + BUCKET_NAME)
-                            ? url.pathname.replace('/' + BUCKET_NAME + '/', '')
-                            : url.pathname.substring(1);
-                        await deleteS3Object(key);
-                    } catch (e) {
-                        console.error('Failed to parse old S3 URL for deletion:', existingSyllabus.filePath);
-                    }
-                } else {
-                    const oldAbsolutePath = path.join(__dirname, '../../public/uploads', path.basename(existingSyllabus.filePath));
-                    if (fs.existsSync(oldAbsolutePath)) {
-                        fs.unlinkSync(oldAbsolutePath);
-                    }
-                }
+                console.log("Deleting OLD file from S3 during update:", existingSyllabus.filePath);
+                await deleteFileFromS3(existingSyllabus.filePath);
             }
-            filePath = file.location;
-            fileName = file.originalname;
+            filePath = existingPath;
+            fileName = existingName;
         }
 
         // Find optional mediumId if medium name is provided
@@ -227,6 +177,10 @@ const updateSyllabus = async (req, res) => {
                 mediumId,
                 filePath,
                 fileName
+            },
+            include: {
+                boardRel: true,
+                stateRel: true
             }
         });
 
@@ -234,9 +188,6 @@ const updateSyllabus = async (req, res) => {
 
     } catch (error) {
         console.error('Error updating subject syllabus:', error);
-        if (req.file && req.file.key) {
-            await deleteS3Object(req.file.key);
-        }
         res.status(500).json({ error: 'Failed to update syllabus' });
     }
 };

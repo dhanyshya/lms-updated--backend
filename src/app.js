@@ -49,6 +49,9 @@ app.use('/subject-syllabus', subjectSyllabusRoutes);
 const paymentRoutes = require('./routes/payment.routes');
 app.use('/payments', paymentRoutes);
 
+const uploadRoutes = require('./routes/upload.routes');
+app.use('/upload', uploadRoutes);
+
 const locationRoutes = require('./routes/location.routes');
 app.use('/api/location', locationRoutes);
 

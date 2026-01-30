@@ -23,8 +23,8 @@ const upload = multer({
 });
 
 // Routes
-router.post('/upload', upload.single('file'), uploadSyllabus);
-router.put('/:id', upload.single('file'), updateSyllabus);
+router.post('/upload', uploadSyllabus);
+router.put('/:id', updateSyllabus);
 router.get('/', getSyllabi);
 router.delete('/:id', deleteSyllabus);
 

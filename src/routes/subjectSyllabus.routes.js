@@ -30,8 +30,8 @@ const upload = multer({
 });
 
 // Subject Syllabus Routes
-router.post('/upload', upload.single('syllabus'), subjectSyllabusController.uploadSyllabus);
-router.put('/:id', upload.single('syllabus'), subjectSyllabusController.updateSyllabus);
+router.post('/upload', subjectSyllabusController.uploadSyllabus);
+router.put('/:id', subjectSyllabusController.updateSyllabus);
 router.get('/', subjectSyllabusController.getSyllabi);
 router.delete('/:id', subjectSyllabusController.deleteSyllabus);
 
