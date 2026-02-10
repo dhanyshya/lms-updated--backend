@@ -1,30 +1,61 @@
-const { Client } = require('pg');
-require('dotenv').config();
 
-async function testConnection() {
-    console.log('Testing connection to:', process.env.DATABASE_URL.replace(/:[^:@]+@/, ':****@'));
+const { PrismaClient } = require('@prisma/client');
+const prisma = new PrismaClient();
 
-    const client = new Client({
-        connectionString: process.env.DATABASE_URL,
-    });
-
+async function main() {
     try {
-        await client.connect();
-        console.log('SUCCESS: Connected to the database successfully!');
-        const res = await client.query('SELECT NOW()');
-        console.log('Query Result:', res.rows[0]);
-        await client.end();
-    } catch (err) {
-        console.error('FAILURE: Could not connect to the database.');
-        console.error('Error details:', err.message);
-        console.error('Error Code:', err.code);
+        await prisma.$connect();
+        console.log('Successfully connected to the database');
 
-        if (err.message.includes('ETIMEDOUT')) {
-            console.log('\nTip: This looks like a network timeout. Check if port 5432 is open or if your IP is allowlisted in Neon.');
-        } else if (err.message.includes('channel_binding')) {
-            console.log('\nTip: Try removing "channel_binding=require" from your connection string in .env');
+        // Check if Term table exists and has new columns
+        try {
+            // We can't easily check columns via Prisma Client without querying, 
+            // but we can try to create/find with the new fields to see if it throws.
+            // Or just inspect the error message if it fails.
+
+            // Let's try to inspect the definition using raw query if possible, or just rely on the fact that 
+            // if we can query it, the schema is likely synced (Prisma client validation).
+
+            console.log('Term table exists. Checking relations...');
+
+            // Attempt a raw query to check for column existence (Postgres specific)
+            const columns = await prisma.$queryRaw`
+        SELECT column_name 
+        FROM information_schema.columns 
+        WHERE table_name = 'term';
+      `;
+            console.log('Term columns:', columns.map(c => c.column_name));
+            const hasTermName = columns.some(c => c.column_name === 'term_name');
+            const hasCategoryName = columns.some(c => c.column_name === 'category_name');
+            const hasStateName = columns.some(c => c.column_name === 'state_name');
+            const hasBoardName = columns.some(c => c.column_name === 'board_name');
+            console.log(`Term table has term_name: ${hasTermName}, category_name: ${hasCategoryName}, state_name: ${hasStateName}, board_name: ${hasBoardName}`);
+
+            const profileColumns = await prisma.$queryRaw`
+        SELECT column_name 
+        FROM information_schema.columns 
+        WHERE table_name = 'user_academic_profile';
+      `;
+            console.log('UserAcademicProfile columns:', profileColumns.map(c => c.column_name));
+            const hasProfileTerm = profileColumns.some(c => c.column_name === 'term_name');
+            console.log(`UserAcademicProfile has term_name: ${hasProfileTerm}`);
+
+            const syllabusColumns = await prisma.$queryRaw`
+        SELECT column_name
+        FROM information_schema.columns
+        WHERE table_name = 'subject_syllabus';
+      `;
+            const hasSyllabusTerm = syllabusColumns.some(c => c.column_name === 'term_name');
+            console.log(`SubjectSyllabus has term_name: ${hasSyllabusTerm}`);
+
+        } catch (e) {
+            console.log('Term table queries failed:', e.message);
         }
+    } catch (e) {
+        console.error('Error connecting to database:', e);
+    } finally {
+        await prisma.$disconnect();
     }
 }
 
-testConnection();
+main();

@@ -81,11 +81,26 @@ const getStreams = async (req, res) => {
     }
 };
 
+// Get all terms
+const getTerms = async (req, res) => {
+    try {
+        const terms = await prisma.$queryRaw`
+            SELECT id, "term_name" as name, "category_name" as category, "board_name" as board, "state_name" as state 
+            FROM term ORDER BY "term_name" ASC
+        `;
+        res.json(terms);
+    } catch (error) {
+        console.error('Error fetching terms:', error);
+        res.status(500).json({ error: 'Failed to fetch terms' });
+    }
+};
+
 module.exports = {
     getCategories,
     getBoards,
     getStatesByBoard,
     getMediumsByState,
     getExams,
-    getStreams
+    getStreams,
+    getTerms
 };

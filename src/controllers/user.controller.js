@@ -110,7 +110,16 @@ const getUserStats = async (req, res) => {
         });
         const totalRevenue = totalRevenueResult._sum.amount || 0;
 
-        res.json({ count, studentCount, aspirantCount, activeCourses, totalRevenue });
+        // Count users with active subscriptions (planId is not null)
+        const activeSubscriptions = await prisma.user.count({
+            where: {
+                planId: {
+                    not: null
+                }
+            }
+        });
+
+        res.json({ count, studentCount, aspirantCount, activeCourses, totalRevenue, activeSubscriptions });
     } catch (error) {
         console.error("Error in getUserStats:", error);
         res.status(500).json({ error: 'Error fetching user stats', details: error.message });

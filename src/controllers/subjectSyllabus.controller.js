@@ -6,7 +6,7 @@ const { deleteFileFromS3 } = require('../utils/s3.utils');
 // Upload Subject Syllabus
 const uploadSyllabus = async (req, res) => {
     try {
-        const { category, board, state, medium, stream, subjectName, existingPath, existingName } = req.body;
+        const { category, board, state, medium, stream, subjectName, termId, existingPath, existingName } = req.body;
 
         if (!existingPath) {
             return res.status(400).json({ error: 'No file path provided' });
@@ -42,12 +42,14 @@ const uploadSyllabus = async (req, res) => {
                 medium: medium || null,
                 stream: stream || null,
                 mediumId,
+                termId: termId ? parseInt(termId) : null,
                 filePath: existingPath,
                 fileName: existingName
             },
             include: {
                 boardRel: true,
-                stateRel: true
+                stateRel: true,
+                termRel: true
             }
         });
 
@@ -68,7 +70,8 @@ const getSyllabi = async (req, res) => {
         const syllabi = await prisma.subjectSyllabus.findMany({
             include: {
                 boardRel: true,
-                stateRel: true
+                stateRel: true,
+                termRel: true
             },
             orderBy: {
                 createdAt: 'desc'
@@ -127,7 +130,7 @@ const updateSyllabus = async (req, res) => {
             return res.status(400).json({ error: 'Invalid ID' });
         }
 
-        const { category, board, state, medium, stream, subjectName, existingPath, existingName } = req.body;
+        const { category, board, state, medium, stream, subjectName, termId, existingPath, existingName } = req.body;
 
         const existingSyllabus = await prisma.subjectSyllabus.findUnique({
             where: { id: parsedId }
@@ -175,12 +178,14 @@ const updateSyllabus = async (req, res) => {
                 medium: medium !== undefined ? (medium === "" ? null : medium) : existingSyllabus.medium,
                 stream: stream !== undefined ? (stream === "" ? null : stream) : existingSyllabus.stream,
                 mediumId,
+                termId: termId !== undefined ? (termId === "" || termId === null ? null : parseInt(termId)) : existingSyllabus.termId,
                 filePath,
                 fileName
             },
             include: {
                 boardRel: true,
-                stateRel: true
+                stateRel: true,
+                termRel: true
             }
         });
 

@@ -46,6 +46,9 @@ app.use('/exam-syllabus', examSyllabusRoutes);
 const subjectSyllabusRoutes = require('./routes/subjectSyllabus.routes');
 app.use('/subject-syllabus', subjectSyllabusRoutes);
 
+const termRoutes = require('./routes/term.routes');
+app.use('/terms', termRoutes);
+
 const paymentRoutes = require('./routes/payment.routes');
 app.use('/payments', paymentRoutes);
 
