@@ -9,10 +9,7 @@ exports.getAllExams = async (req, res) => {
             }
         });
 
-        res.json(exams); // Changed to return array directly to match other controllers if needed, or keeping it consistent with frontend expectation. 
-        // Frontend seems to expect `data` from `await response.json()`, so if it was `res.json(exams)` then `setExams(data)` works.
-        // Let's check frontend. `const data = await response.json(); setExams(data);` in `fetchExams`.
-        // So I should return the array directly.
+        res.json({ exams });
     } catch (error) {
         console.error('Get all exams error:', error);
         res.status(500).json({ message: 'Server error', error: error.message });

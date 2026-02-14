@@ -9,7 +9,7 @@ exports.getAllTerms = async (req, res) => {
             }
         });
 
-        res.json(terms);
+        res.json({ terms });
     } catch (error) {
         console.error('Get all terms error:', error);
         res.status(500).json({ message: 'Server error', error: error.message });
