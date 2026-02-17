@@ -6,7 +6,8 @@ const {
     getStatesByBoard,
     getMediumsByState,
     getExams,
-    getStreams
+    getStreams,
+    getTerms
 } = require('../controllers/course.controller');
 
 // Get all categories
@@ -26,5 +27,8 @@ router.get('/exams', getExams);
 
 // Get all streams
 router.get('/streams', getStreams);
+
+// Get all terms
+router.get('/terms', getTerms);
 
 module.exports = router;

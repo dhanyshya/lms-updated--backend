@@ -1,0 +1,17 @@
+{
+  "boards": [
+    "CBSE",
+    "ICSE",
+    "IGCSE",
+    "STATEBOARD"
+  ],
+  "states": [
+    "Tamil Nadu",
+    "Andhra Pradesh",
+    "Maharashtra",
+    "Rajasthan",
+    "Kerala",
+    "Karnataka",
+    "Madhya Pradesh"
+  ]
+}

@@ -600,3 +600,54 @@ exports.logout = async (req, res) => {
         res.status(500).json({ message: 'Server error', error: error.message });
     }
 };
+
+/*  VALIDATE USER  */
+exports.validateUser = async (req, res) => {
+    const { userId, email } = req.body;
+
+    try {
+        const user = await prisma.user.findUnique({
+            where: email ? { email } : { id: userId },
+            select: {
+                id: true,
+                email: true,
+                isActive: true,
+                isVerified: true
+            }
+        });
+
+        if (!user) {
+            return res.status(404).json({
+                valid: false,
+                message: 'User not found'
+            });
+        }
+
+        // Check if user is active (treat null/undefined as true for backward compatibility)
+        if (user.isActive === false) {
+            return res.status(403).json({
+                valid: false,
+                message: 'Account has been disabled'
+            });
+        }
+
+        res.json({
+            valid: true,
+            message: 'User is valid',
+            user: {
+                id: user.id,
+                email: user.email,
+                isActive: user.isActive,
+                isVerified: user.isVerified
+            }
+        });
+
+    } catch (error) {
+        console.error('Validate user error:', error);
+        res.status(500).json({
+            valid: false,
+            message: 'Server error',
+            error: error.message
+        });
+    }
+};

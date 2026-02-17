@@ -7,7 +7,7 @@ const getCategories = async (req, res) => {
         const categories = await prisma.$queryRaw`
             SELECT id, name FROM "Category" ORDER BY id ASC
         `;
-        res.json(categories);
+        res.json({ categories });
     } catch (error) {
         console.error('Error fetching categories:', error);
         res.status(500).json({ error: 'Failed to fetch categories' });
@@ -20,7 +20,7 @@ const getExams = async (req, res) => {
         const exams = await prisma.$queryRaw`
             SELECT id, name FROM "Exam" ORDER BY name ASC
         `;
-        res.json(exams);
+        res.json({ exams });
     } catch (error) {
         console.error('Error fetching exams:', error);
         res.status(500).json({ error: 'Failed to fetch exams' });
@@ -33,7 +33,7 @@ const getBoards = async (req, res) => {
         const boards = await prisma.$queryRaw`
             SELECT id, name FROM "Board" ORDER BY id ASC
         `;
-        res.json(boards);
+        res.json({ boards });
     } catch (error) {
         console.error('Error fetching boards:', error);
         res.status(500).json({ error: 'Failed to fetch boards' });
@@ -47,7 +47,7 @@ const getStatesByBoard = async (req, res) => {
         const states = await prisma.$queryRaw`
             SELECT id, name FROM state WHERE board_id = ${parseInt(boardId)} ORDER BY name ASC
         `;
-        res.json(states);
+        res.json({ states });
     } catch (error) {
         console.error('Error fetching states:', error);
         res.status(500).json({ error: 'Failed to fetch states' });
@@ -61,7 +61,7 @@ const getMediumsByState = async (req, res) => {
         const mediums = await prisma.$queryRaw`
             SELECT id, name FROM medium WHERE state_id = ${parseInt(stateId)} ORDER BY name ASC
         `;
-        res.json(mediums);
+        res.json({ mediums });
     } catch (error) {
         console.error('Error fetching mediums:', error);
         res.status(500).json({ error: 'Failed to fetch mediums' });
@@ -74,10 +74,24 @@ const getStreams = async (req, res) => {
         const streams = await prisma.$queryRaw`
             SELECT id, name FROM "Stream" ORDER BY name ASC
         `;
-        res.json(streams);
+        res.json({ streams });
     } catch (error) {
         console.error('Error fetching streams:', error);
         res.status(500).json({ error: 'Failed to fetch streams' });
+    }
+};
+
+// Get all terms
+const getTerms = async (req, res) => {
+    try {
+        const terms = await prisma.$queryRaw`
+            SELECT id, "term_name" as name, "category_name" as category, "board_name" as board, "state_name" as state 
+            FROM term ORDER BY "term_name" ASC
+        `;
+        res.json({ terms });
+    } catch (error) {
+        console.error('Error fetching terms:', error);
+        res.status(500).json({ error: 'Failed to fetch terms' });
     }
 };
 
@@ -87,5 +101,6 @@ module.exports = {
     getStatesByBoard,
     getMediumsByState,
     getExams,
-    getStreams
+    getStreams,
+    getTerms
 };
