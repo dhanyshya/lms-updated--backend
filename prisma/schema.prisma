@@ -164,6 +164,9 @@ model ExamSyllabus {
   categoryRel   Category? @relation(fields: [category], references: [name])
   exam          Exam      @relation(fields: [examId], references: [id], onDelete: Cascade)
 
+  embedded String? @map("embedded_path")
+  originalFile String? @map("original_file")
+
   @@map("exam_syllabus")
 }
 
@@ -198,6 +201,9 @@ model SubjectSyllabus {
   stateRel      state?   @relation(fields: [state], references: [name])
   streamRel     Stream?  @relation(fields: [stream], references: [name])
   termRel       Term?    @relation(fields: [termId], references: [id])
+
+  embedded String? @map("embedded_path")
+  originalFile String? @map("original_file")
 
   @@map("subject_syllabus")
 }

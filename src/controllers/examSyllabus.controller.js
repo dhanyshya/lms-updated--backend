@@ -40,6 +40,22 @@ const uploadSyllabus = async (req, res) => {
             }
         });
 
+        // Trigger automatic embedding generation
+        const { generateEmbeddings } = require('./embedding.controller');
+        const folderName = `exams/${newSyllabus.examId}/${newSyllabus.category}`.replace(/\s+/g, '-').toLowerCase();
+
+        generateEmbeddings({
+            body: {
+                syllabusId: newSyllabus.id,
+                pdfUrl: existingPath,
+                folderName: folderName,
+                type: 'exam'
+            }
+        }, {
+            json: (data) => console.log('Async embedding result:', data),
+            status: () => ({ json: (data) => console.error('Async embedding error:', data) })
+        });
+
         res.status(201).json(newSyllabus);
 
     } catch (error) {
@@ -92,6 +108,16 @@ const deleteSyllabus = async (req, res) => {
         // Delete from S3
         if (syllabus.filePath) {
             await deleteFileFromS3(syllabus.filePath);
+        }
+
+        // Delete embeddings folder from S3 if it exists
+        if (syllabus.embedded) {
+            const { deleteFolderFromS3, getS3KeyFromUrl } = require('../utils/s3.utils');
+            const s3Key = getS3KeyFromUrl(syllabus.embedded);
+            if (s3Key) {
+                const folderPrefix = path.dirname(s3Key).replace(/\\/g, '/');
+                await deleteFolderFromS3(folderPrefix);
+            }
         }
 
         // Delete from DB

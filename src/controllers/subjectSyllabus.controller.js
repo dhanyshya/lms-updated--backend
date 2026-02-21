@@ -53,14 +53,35 @@ const uploadSyllabus = async (req, res) => {
             }
         });
 
+        // Trigger automatic embedding generation
+        const { generateEmbeddings } = require('./embedding.controller');
+        // We trigger it asynchronously to not block the main response
+        const folderName = `${board}/${category}/${subjectName}`.replace(/\s+/g, '-').toLowerCase();
+
+        generateEmbeddings({
+            body: {
+                syllabusId: newSyllabus.id,
+                pdfUrl: existingPath,
+                folderName: folderName,
+                type: 'subject'
+            }
+        }, {
+            json: (data) => console.log('Async embedding result:', data),
+            status: () => ({ json: (data) => console.error('Async embedding error:', data) })
+        });
+
         res.status(201).json(newSyllabus);
 
     } catch (error) {
         console.error('Error uploading subject syllabus:', error);
+        // Specifically log Prisma errors if they exist
+        if (error.code) console.error('Prisma Error Code:', error.code);
+        if (error.meta) console.error('Prisma Meta:', error.meta);
+
         if (req.body.existingPath) {
             await deleteFileFromS3(req.body.existingPath);
         }
-        res.status(500).json({ error: 'Failed to upload syllabus' });
+        res.status(500).json({ error: 'Failed to upload syllabus', details: error.message });
     }
 };
 
@@ -105,6 +126,16 @@ const deleteSyllabus = async (req, res) => {
         // Delete from S3
         if (syllabus.filePath) {
             await deleteFileFromS3(syllabus.filePath);
+        }
+
+        // Delete embeddings folder from S3 if it exists
+        if (syllabus.embedded) {
+            const { deleteFolderFromS3, getS3KeyFromUrl } = require('../utils/s3.utils');
+            const s3Key = getS3KeyFromUrl(syllabus.embedded);
+            if (s3Key) {
+                const folderPrefix = path.dirname(s3Key).replace(/\\/g, '/');
+                await deleteFolderFromS3(folderPrefix);
+            }
         }
 
         // Delete from DB

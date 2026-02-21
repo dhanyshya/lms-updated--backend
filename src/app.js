@@ -61,6 +61,9 @@ app.use('/tests', testRoutes);
 const locationRoutes = require('./routes/location.routes');
 app.use('/api/location', locationRoutes);
 
+const embeddingRoutes = require('./routes/embedding.routes');
+app.use('/embeddings', embeddingRoutes);
+
 // Serve static files
 const path = require('path');
 app.use('/uploads', express.static(path.join(__dirname, '../public/uploads')));
