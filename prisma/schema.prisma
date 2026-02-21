@@ -172,6 +172,9 @@ model ExamSyllabus {
   category    String?   @map("category_name")
   categoryRel Category? @relation(fields: [category], references: [name])
 
+  embedded String? @map("embedded_path")
+  originalFile String? @map("original_file")
+
   @@map("exam_syllabus")
 }
 
@@ -210,6 +213,9 @@ model SubjectSyllabus {
 
   termId    Int?    @map("term_id")
   termRel   Term?   @relation(fields: [termId], references: [id])
+
+  embedded String? @map("embedded_path")
+  originalFile String? @map("original_file")
 
   @@map("subject_syllabus")
 }
