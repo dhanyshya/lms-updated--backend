@@ -1,8 +1,0 @@
---- Starting Re-enable Cycle Test (Corrected Route) ---
-1. User created/reset (Active): 14 - cycle_test@example.com
-2. Initial Login: SUCCESS
-3. User Disabled via API
-4. Disabled Login: BLOCKED (EXPECTED)
-5. User Enabled via API
-   [DB Check] isActive: true
-6. Re-enabled Login: SUCCESS

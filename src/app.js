@@ -55,8 +55,14 @@ app.use('/payments', paymentRoutes);
 const uploadRoutes = require('./routes/upload.routes');
 app.use('/upload', uploadRoutes);
 
+const testRoutes = require('./routes/test.routes');
+app.use('/tests', testRoutes);
+
 const locationRoutes = require('./routes/location.routes');
 app.use('/api/location', locationRoutes);
+
+const embeddingRoutes = require('./routes/embedding.routes');
+app.use('/embeddings', embeddingRoutes);
 
 // Serve static files
 const path = require('path');
