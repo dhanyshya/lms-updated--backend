@@ -21,4 +21,7 @@ router.post('/exam-type', academicProfileController.updateExamType);
 router.post('/state-medium', academicProfileController.updateStateAndMedium);
 router.post('/stream', academicProfileController.updateStream);
 
+// Reset academic profile (Restart Enrollment)
+router.post('/reset', academicProfileController.resetAcademicProfile);
+
 module.exports = router;

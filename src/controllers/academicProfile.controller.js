@@ -228,6 +228,42 @@ exports.updateStream = async (req, res) => {
     }
 };
 
+/* RESET ACADEMIC PROFILE */
+exports.resetAcademicProfile = async (req, res) => {
+    const { userId } = req.body;
+
+    try {
+        if (!userId) {
+            return res.status(400).json({ message: 'User ID is required' });
+        }
+
+        const profile = await prisma.userAcademicProfile.update({
+            where: { userId: parseInt(userId) },
+            data: {
+                category: null,
+                board: null,
+                state: null,
+                medium: null,
+                exam: null,
+                stream: null,
+                schoolName: null,
+                termId: null,
+                mediumId: null
+            }
+        });
+
+        res.json({
+            message: 'Academic profile reset successfully',
+            profile
+        });
+
+    } catch (error) {
+        console.error('Reset academic profile error:', error);
+        res.status(500).json({ message: 'Server error', error: error.message });
+    }
+};
+
+
 module.exports = {
     saveAcademicProfile: exports.saveAcademicProfile,
     getAcademicProfile: exports.getAcademicProfile,
@@ -235,5 +271,6 @@ module.exports = {
     updateBoardSelection: exports.updateBoardSelection,
     updateExamType: exports.updateExamType,
     updateStateAndMedium: exports.updateStateAndMedium,
-    updateStream: exports.updateStream
+    updateStream: exports.updateStream,
+    resetAcademicProfile: exports.resetAcademicProfile
 };
