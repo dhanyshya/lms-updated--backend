@@ -148,3 +148,36 @@ exports.getPincodesByDistrict = async (req, res) => {
         });
     }
 };
+
+/* GET STATE & DISTRICT BY PINCODE */
+exports.getLocationByPincode = async (req, res) => {
+    const { pincode } = req.params;
+
+    try {
+        if (!pincode || !/^\d{6}$/.test(pincode)) {
+            return res.status(400).json({ message: 'A valid 6-digit pincode is required' });
+        }
+
+        const response = await axios.get(`https://api.postalpincode.in/pincode/${pincode}`);
+
+        if (
+            response.data &&
+            response.data[0] &&
+            response.data[0].Status === 'Success' &&
+            response.data[0].PostOffice &&
+            response.data[0].PostOffice.length > 0
+        ) {
+            const postOffice = response.data[0].PostOffice[0];
+            return res.json({
+                message: 'Location found',
+                state: postOffice.State,
+                district: postOffice.District
+            });
+        } else {
+            return res.status(404).json({ message: 'No location found for this pincode' });
+        }
+    } catch (error) {
+        console.error('Get location by pincode error:', error.message);
+        res.status(500).json({ message: 'Server error', error: error.message });
+    }
+};

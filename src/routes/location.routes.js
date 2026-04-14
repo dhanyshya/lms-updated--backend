@@ -11,4 +11,7 @@ router.get('/districts/:stateName', locationController.getDistrictsByState);
 // Get pincodes by state and district
 router.get('/pincodes/:stateName/:districtName', locationController.getPincodesByDistrict);
 
+// Get state and district by pincode (auto-fill)
+router.get('/lookup/:pincode', locationController.getLocationByPincode);
+
 module.exports = router;

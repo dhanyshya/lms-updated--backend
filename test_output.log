@@ -1,0 +1,8 @@
+﻿Starting test...
+API KEY starts with: sk-or-v1-4
+Consuming stream...
+Attempting streaming response with model: google/gemma-3-27b-it:free
+Attempting streaming response with model: nousresearch/hermes-3-llama-3.1-405b:free
+Attempting streaming response with model: qwen/qwen3-coder:free
+Attempting streaming response with model: meta-llama/llama-3.3-70b-instruct:free
+Attempting streaming response with model: google/gemma-3-12b-it:free

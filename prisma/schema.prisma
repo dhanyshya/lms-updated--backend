@@ -20,20 +20,7 @@ model User {
   phone           BigInt?
   gender          String?
   isActive        Boolean              @default(true)
-  id              Int                  @id @default(autoincrement())
-  email           String               @unique
-  password        String?
-  name            String
-  age             Int?
-  role            String               @default("student")
-  isVerified      Boolean              @default(false)
-  createdAt       DateTime             @default(now())
-  lastLogin       DateTime             @default(now())
-  phone           BigInt?
-  gender          String?
-  isActive        Boolean              @default(true)
   planId          Int?                 @map("plan_id")
-  token           Token?
   token           Token?
   plan            SubscriptionPlan?    @relation(fields: [planId], references: [id])
   payments        PaymentDetail[]
@@ -41,10 +28,7 @@ model User {
   userInfo        UserInfo?
   assignedTests   Test[]               @relation("AssignedTests")
   testResults     TestResult[]
-  academicProfile UserAcademicProfile?
-  userInfo        UserInfo?
-  assignedTests   Test[]               @relation("AssignedTests")
-  testResults     TestResult[]
+  enrollments     Enrollment[]
 }
 
 model UserInfo {
@@ -55,7 +39,6 @@ model UserInfo {
   pincode    Int?
   createdAt  DateTime @default(now()) @map("created_at")
   updatedAt  DateTime @updatedAt @map("updated_at")
-  profilepic String?
   profilepic String?
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -97,11 +80,7 @@ model Category {
   exams            Exam[]                @relation("CategoryToExam")
   streams          Stream[]              @relation("CategoryToStream")
   tests            Test[]
-  academicProfiles UserAcademicProfile[]
-  boards           Board[]               @relation("BoardToCategory")
-  exams            Exam[]                @relation("CategoryToExam")
-  streams          Stream[]              @relation("CategoryToStream")
-  tests            Test[]
+  enrollments      Enrollment[]
 }
 
 model Board {
@@ -114,9 +93,7 @@ model Board {
   academicProfiles UserAcademicProfile[]
   categories       Category[]            @relation("BoardToCategory")
   streams          Stream[]              @relation("BoardToStream")
-  academicProfiles UserAcademicProfile[]
-  categories       Category[]            @relation("BoardToCategory")
-  streams          Stream[]              @relation("BoardToStream")
+  enrollments      Enrollment[]
 }
 
 model state {
@@ -125,12 +102,11 @@ model state {
   board_id         Int
   createdAt        DateTime              @default(now())
   mediums          Medium[]
-  mediums          Medium[]
   board            Board                 @relation(fields: [board_id], references: [id], onDelete: Cascade)
   subjectSyllabi   SubjectSyllabus[]
   terms            Term[]
   academicProfiles UserAcademicProfile[]
-  academicProfiles UserAcademicProfile[]
+  enrollments      Enrollment[]
 }
 
 model Medium {
@@ -138,11 +114,10 @@ model Medium {
   name             String
   stateId          Int                   @map("state_id")
   createdAt        DateTime              @default(now())
-  createdAt        DateTime              @default(now())
   state            state                 @relation(fields: [stateId], references: [id], onDelete: Cascade)
   subjectSyllabi   SubjectSyllabus[]
-  subjectSyllabi   SubjectSyllabus[]
   academicProfiles UserAcademicProfile[]
+  enrollments      Enrollment[]
 
   @@map("medium")
 }
@@ -162,28 +137,11 @@ model UserAcademicProfile {
   stream      String?
   termId      Int?      @map("term_id")
   boardRel    Board?    @relation(fields: [board], references: [name])
-  id          Int       @id @default(autoincrement())
-  userId      Int       @unique @map("user_id")
-  category    String?
-  board       String?
-  state       String?
-  medium      String?
-  exam        String?
-  mediumId    Int?      @map("medium_id")
-  schoolName  String?   @map("school_name")
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
-  stream      String?
-  termId      Int?      @map("term_id")
-  boardRel    Board?    @relation(fields: [board], references: [name])
   categoryRel Category? @relation(fields: [category], references: [name])
   examRel     Exam?     @relation(fields: [exam], references: [name])
   mediumRel   Medium?   @relation(fields: [mediumId], references: [id])
   stateRel    state?    @relation(fields: [state], references: [name])
-  stateRel    state?    @relation(fields: [state], references: [name])
   streamRel   Stream?   @relation(fields: [stream], references: [name])
-  termRel     Term?     @relation(fields: [termId], references: [id])
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   termRel     Term?     @relation(fields: [termId], references: [id])
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -195,10 +153,9 @@ model Exam {
   name             String                @unique
   createdAt        DateTime              @default(now())
   syllabi          ExamSyllabus[]
-  syllabi          ExamSyllabus[]
   academicProfiles UserAcademicProfile[]
   categories       Category[]            @relation("CategoryToExam")
-  categories       Category[]            @relation("CategoryToExam")
+  enrollments      Enrollment[]
 }
 
 model ExamSyllabus {
@@ -208,13 +165,11 @@ model ExamSyllabus {
   fileName      String    @map("file_name")
   createdAt     DateTime  @default(now())
   category      String?   @map("category_name")
-  embedded_path String?
-  original_file String?
   categoryRel   Category? @relation(fields: [category], references: [name])
   exam          Exam      @relation(fields: [examId], references: [id], onDelete: Cascade)
-
-  embedded String? @map("embedded_path")
-  originalFile String? @map("original_file")
+  embedded      String?   @map("embedded_path")
+  originalFile  String?   @map("original_file")
+  chapters      Json?     @map("chapters")
 
   @@map("exam_syllabus")
 }
@@ -224,12 +179,10 @@ model Stream {
   name             String                @unique
   createdAt        DateTime              @default(now())
   subjectSyllabi   SubjectSyllabus[]
-  subjectSyllabi   SubjectSyllabus[]
   academicProfiles UserAcademicProfile[]
   boards           Board[]               @relation("BoardToStream")
   categories       Category[]            @relation("CategoryToStream")
-  boards           Board[]               @relation("BoardToStream")
-  categories       Category[]            @relation("CategoryToStream")
+  enrollments      Enrollment[]
 }
 
 model SubjectSyllabus {
@@ -245,17 +198,15 @@ model SubjectSyllabus {
   createdAt     DateTime @default(now())
   subjectName   String   @map("subject_name")
   termId        Int?     @map("term_id")
-  embedded_path String?
-  original_file String?
   boardRel      Board    @relation(fields: [board], references: [name])
   categoryRel   Category @relation(fields: [category], references: [name])
   mediumRel     Medium?  @relation(fields: [mediumId], references: [id])
   stateRel      state?   @relation(fields: [state], references: [name])
   streamRel     Stream?  @relation(fields: [stream], references: [name])
   termRel       Term?    @relation(fields: [termId], references: [id])
-
-  embedded String? @map("embedded_path")
-  originalFile String? @map("original_file")
+  embedded      String?  @map("embedded_path")
+  originalFile  String?  @map("original_file")
+  chapters      Json?    @map("chapters")
 
   @@map("subject_syllabus")
 }
@@ -266,14 +217,10 @@ model PaymentDetail {
   userName      String   @map("user_name")
   amount        Float
   date          DateTime @default(now()) @map("date")
-  date          DateTime @default(now()) @map("date")
   method        String
   status        String
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
-  planName      String?  @map("plan_name")
-  userId        Int?     @map("user_id")
-  user          User?    @relation(fields: [userId], references: [id])
   planName      String?  @map("plan_name")
   userId        Int?     @map("user_id")
   user          User?    @relation(fields: [userId], references: [id])
@@ -282,17 +229,6 @@ model PaymentDetail {
 }
 
 model Term {
-  id               Int                   @id @default(autoincrement())
-  termName         String                @map("term_name")
-  createdAt        DateTime              @default(now()) @map("created_at")
-  updatedAt        DateTime              @updatedAt @map("updated_at")
-  category         String?               @map("category_name")
-  state            String?               @map("state_name")
-  board            String?               @map("board_name")
-  subjectSyllabi   SubjectSyllabus[]
-  boardRel         Board?                @relation(fields: [board], references: [name])
-  categoryRel      Category?             @relation(fields: [category], references: [name])
-  stateRel         state?                @relation(fields: [state], references: [name])
   id               Int                   @id @default(autoincrement())
   termName         String                @map("term_name")
   createdAt        DateTime              @default(now()) @map("created_at")
@@ -378,70 +314,50 @@ enum TestResultStatus {
   FAILED_EVALUATION
 }
 
-model Test {
-  id           Int       @id @default(autoincrement())
-  title        String
-  description  String?
-  aiModel      String    @map("ai_model")
-  topic        String?
-  difficulty   String?
-  category     String?   @map("category_name")
-  categoryRel  Category? @relation(fields: [category], references: [name])
-  assignedTo   Int       @map("assigned_to")
-  type         TestType
-  questionsUrl String    @map("questions_url")
-  totalMarks   Int       @map("total_marks")
-  passingMarks Int       @map("passing_marks")
-  duration     Int
-  dueDate      DateTime? @map("due_date")
-  createdAt    DateTime  @default(now()) @map("created_at")
-  updatedAt    DateTime  @updatedAt @map("updated_at")
+model Enrollment {
+  id         Int      @id @default(autoincrement())
+  userId     Int      @map("user_id")
+  category   String?  @map("category_name")
+  board      String?  @map("board_name")
+  state      String?  @map("state_name")
+  medium     String?  @map("medium_name")
+  stream     String?  @map("stream_name")
+  exam       String?  @map("exam_name")
+  mediumId   Int?     @map("medium_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
 
-  assignedUser User         @relation("AssignedTests", fields: [assignedTo], references: [id])
-  results      TestResult[]
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categoryRel Category? @relation(fields: [category], references: [name])
+  boardRel    Board?    @relation(fields: [board], references: [name])
+  stateRel    state?    @relation(fields: [state], references: [name])
+  mediumRel   Medium?   @relation(fields: [mediumId], references: [id])
+  streamRel   Stream?   @relation(fields: [stream], references: [name])
+  examRel     Exam?     @relation(fields: [exam], references: [name])
 
-  @@index([assignedTo])
-  @@index([category])
-  @@index([topic])
-  @@map("test")
+  @@map("enrollment")
 }
 
-model TestResult {
-  id          Int              @id @default(autoincrement())
-  testId      Int              @map("test_id")
-  studentId   Int              @map("student_id")
-  answersUrl  String?          @map("answers_url")
-  resultUrl   String?          @map("result_url")
-  status      TestResultStatus @default(NOT_STARTED)
-  totalScore  Int?             @map("total_score")
-  percentage  Float?
-  isPassed    Boolean?         @map("is_passed")
-  aiModel     String?          @map("ai_model")
-  submittedAt DateTime?        @map("submitted_at")
-  evaluatedAt DateTime?        @map("evaluated_at")
-  createdAt   DateTime         @default(now()) @map("created_at")
-  updatedAt   DateTime         @updatedAt @map("updated_at")
+model LectureCache {
+  id        Int      @id @default(autoincrement())
+  subject   String
+  chapter   String
+  subtopic  String
+  audience  String
+  content   String   @db.Text
+  createdAt DateTime @default(now()) @map("created_at")
 
-  test    Test @relation(fields: [testId], references: [id], onDelete: Cascade)
-  student User @relation(fields: [studentId], references: [id])
-
-  @@unique([testId, studentId])
-  @@index([studentId])
-  @@index([status])
-  @@map("test_result")
+  @@unique([subject, chapter, subtopic, audience])
+  @@map("lecture_cache")
 }
 
-enum TestType {
-  MULTIPLE_CHOICE
-  HANDWRITTEN
-  MIXED
-}
+model VoiceSample {
+  id        Int      @id @default(autoincrement())
+  voiceName String   @unique @map("voice_name")
+  gender    String
+  s3Path    String   @map("s3_path")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
-enum TestResultStatus {
-  NOT_STARTED
-  IN_PROGRESS
-  SUBMITTED
-  EVALUATING
-  COMPLETED
-  FAILED_EVALUATION
-}
+  @@map("voice_samples")
+}

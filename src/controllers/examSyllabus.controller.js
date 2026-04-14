@@ -56,6 +56,18 @@ const uploadSyllabus = async (req, res) => {
             status: () => ({ json: (data) => console.error('Async embedding error:', data) })
         });
 
+        // Trigger automatic chapter extraction
+        const { extractChaptersFromPdfUrl } = require('../services/ai-syllabus.service');
+        extractChaptersFromPdfUrl(existingPath).then(async (chapters) => {
+            if (chapters) {
+                await prisma.examSyllabus.update({
+                    where: { id: newSyllabus.id },
+                    data: { chapters }
+                });
+                console.log(`Updated syllabus ${newSyllabus.id} with extracted chapters.`);
+            }
+        }).catch(err => console.error('Error in async chapter extraction:', err));
+
         res.status(201).json(newSyllabus);
 
     } catch (error) {
@@ -196,10 +208,103 @@ const updateSyllabus = async (req, res) => {
     }
 };
 
+// Get chapters by exam name (e.g. "NEET", "JEE")
+const getChaptersByExamName = async (req, res) => {
+    try {
+        const { examName } = req.params;
+
+        if (!examName) {
+            return res.status(400).json({ error: 'Exam name is required' });
+        }
+
+        // Find the exam by name (case-insensitive)
+        const exam = await prisma.exam.findFirst({
+            where: {
+                name: {
+                    equals: examName,
+                    mode: 'insensitive'
+                }
+            }
+        });
+
+        if (!exam) {
+            return res.status(404).json({ error: `Exam "${examName}" not found` });
+        }
+
+        // Get all syllabi for this exam that have chapters extracted
+        const syllabi = await prisma.examSyllabus.findMany({
+            where: {
+                examId: exam.id,
+                chapters: { not: null }
+            },
+            select: {
+                id: true,
+                fileName: true,
+                chapters: true,
+                filePath: true
+            },
+            orderBy: { createdAt: 'asc' }
+        });
+
+        res.json({
+            exam: exam.name,
+            syllabi
+        });
+
+    } catch (error) {
+        console.error('Error fetching chapters by exam name:', error);
+        res.status(500).json({ error: 'Failed to fetch chapters' });
+    }
+};
+
+// Re-trigger chapter extraction for a specific syllabus
+const extractSyllabusChapters = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const parsedId = parseInt(id);
+
+        if (isNaN(parsedId)) {
+            return res.status(400).json({ error: 'Invalid ID' });
+        }
+
+        const syllabus = await prisma.examSyllabus.findUnique({
+            where: { id: parsedId }
+        });
+
+        if (!syllabus) {
+            return res.status(404).json({ error: 'Syllabus not found' });
+        }
+
+        if (!syllabus.filePath) {
+            return res.status(400).json({ error: 'No file path for this syllabus' });
+        }
+
+        const { extractChaptersFromPdfUrl } = require('../services/ai-syllabus.service');
+        const chapters = await extractChaptersFromPdfUrl(syllabus.filePath);
+
+        if (!chapters) {
+            return res.status(422).json({ error: 'Could not extract chapters from PDF' });
+        }
+
+        const updated = await prisma.examSyllabus.update({
+            where: { id: parsedId },
+            data: { chapters }
+        });
+
+        res.json({ message: 'Chapters extracted successfully', chapters: updated.chapters });
+
+    } catch (error) {
+        console.error('Error extracting chapters:', error);
+        res.status(500).json({ error: 'Failed to extract chapters' });
+    }
+};
+
 module.exports = {
     uploadSyllabus,
     getSyllabi,
     deleteSyllabus,
-    updateSyllabus
+    updateSyllabus,
+    getChaptersByExamName,
+    extractSyllabusChapters
 };
 

@@ -1,0 +1,3 @@
+{
+  "error": "\nInvalid `prisma.examSyllabus.findMany()` invocation in\nC:\\Users\\SMILE\\OneDrive\\Desktop\\lms1\\backend\\test_db.js:7:50\n\n  4 \n  5 async function run() {\n  6     try {\n→ 7         const result = await prisma.examSyllabus.findMany(\nCan't reach database server at `ep-dark-meadow-ahx9aeqj-pooler.c-3.us-east-1.aws.neon.tech:5432`\n\nPlease make sure your database server is running at `ep-dark-meadow-ahx9aeqj-pooler.c-3.us-east-1.aws.neon.tech:5432`."
+}
