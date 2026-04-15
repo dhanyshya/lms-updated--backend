@@ -1,0 +1,6 @@
+embeddings/exams/1/aspirant/index.faiss 12333
+embeddings/exams/1/aspirant/index.pkl 4224
+profilepic/ 0
+profilepic/avatar-1772871598052-293025214.webp 139012
+profilepic/avatar-1772872225012-22957567.jpg 549967
+syllabus/exams/1/Neet.pdf 388634

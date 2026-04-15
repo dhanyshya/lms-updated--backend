@@ -1,0 +1,972 @@
+[
+  {
+    "subject": "Physics",
+    "chapters": [
+      {
+        "name": "PHYSICS AND MEASUREMENT",
+        "subtopics": [
+          "Units of measurements",
+          "System of Units",
+          "S I Units",
+          "Fundamental and derived units",
+          "Least count",
+          "Significant figures",
+          "Errors in measurements",
+          "Dimensions of Physics quantities",
+          "Dimensional analysis",
+          "And its applications. :"
+        ]
+      },
+      {
+        "name": "KINEMATICS",
+        "subtopics": [
+          "The frame of reference",
+          "Motion in a straight line",
+          "Position- time graph",
+          "Speed and velocity",
+          "Uniform and non-uniform motion",
+          "Average speed and instantaneous velocity",
+          "Uniformly accelerated motion",
+          "Velocity-time",
+          "Position-time graph",
+          "Relations for uniformly accelerated motion",
+          "Scalars and Vectors",
+          "Vector. Addition and subtraction",
+          "Scalar and vector products",
+          "Unit Vector",
+          "Resolution of a Vector. Relative Velocity",
+          "Motion in a plane",
+          "Projectile Motion",
+          "Uniform Circular Motion. :"
+        ]
+      },
+      {
+        "name": "LAWS OF MOTION",
+        "subtopics": [
+          "Force and inertia",
+          "Newton’s First law of motion",
+          "Momentum",
+          "Newton’s Second Law of motion",
+          "Impulses",
+          "Laws of friction",
+          "Rolling friction. Dynamics of uniform circular motion: centripetal force and its applications: vehicle on a level circular road",
+          "Vehicle on a banked road. :"
+        ]
+      },
+      {
+        "name": "WORK, ENERGY, AND POWER",
+        "subtopics": [
+          "Work done by a constant force and a variable force",
+          "Kinetic and potential energies",
+          "Work -energy theorem",
+          "Power. The potential energy of spring conservation of mechanical energy",
+          "Conservative and non- conservative forces",
+          "Motion in a vertical circle: Elastic and inelastic collisions in one and two dimensions. :"
+        ]
+      },
+      {
+        "name": "ROTATIONAL MOTION",
+        "subtopics": [
+          "Centre of the mass of a two -particle system",
+          "Centre of the mass of a rigid body",
+          "Basic conc epts of rotational motion",
+          "Moment of a force",
+          "Torque",
+          "Angular momentum",
+          "Conservation of angular momentum and its applications",
+          "The moment of inertia",
+          "The radius of gyration",
+          "Values of moments of inertia forsimple geometrical objects",
+          "Parallel and perpendicular axes theorems",
+          "And their applications. Equilibrium of rigid bodies",
+          "Rigid body rotation and equations of rotational motion",
+          "Comparison of linear and rotational motions. :"
+        ]
+      },
+      {
+        "name": "GRAVITATION",
+        "subtopics": [
+          "Gravitational potential. Escape velocity",
+          "Motion of a satellite",
+          "Orbital velocity",
+          "Time period and energy of satellite. :"
+        ]
+      },
+      {
+        "name": "PROPERTIES OF SOLIDS AND LIQUIDS",
+        "subtopics": [
+          "Elastic behaviour",
+          "Stress-strain relationship",
+          "Hooke's Law. Young's modulus",
+          "Bulk modulus",
+          "Modulus of rigidity. Pressure due to a fluid column",
+          "Pascal's law and its applications. Effect of gravity on fluid pressure. Viscosity. Stokes' law. terminal velocity",
+          "Streamline",
+          "And turbulent flow.critical velocity . Bernoulli's principle and its applications. Surface energy and surface tension",
+          "Angle of contact",
+          "Excess of pressure across a curved surface",
+          "Application of surface tension - drops",
+          "Bubbles",
+          "And capillary rise. Heat",
+          "Temperature",
+          "Thermal expansion",
+          "Specific heat capacity",
+          "Calorimetry",
+          "Change of state",
+          "Latent heat. Heat transfer- conduction",
+          "Convection",
+          "And radiation. :"
+        ]
+      },
+      {
+        "name": "THERMODYNAMICS",
+        "subtopics": [
+          "Thermal equilibrium",
+          "Zeroth law of thermodynamics",
+          "The concept of temperature. Heat",
+          "And internal energy. The first law of thermodynamics",
+          "Isothermal and adiabatic processes. The second law of thermodynamics: reversible and irreversible processes. :"
+        ]
+      },
+      {
+        "name": "KINETIC THEORY OF GASES",
+        "subtopics": [
+          "Equation of state of a perfect gas",
+          "Work done on compressing a gas",
+          "Kinetic theory of gases - assumptions",
+          "Mean free path. Avogadro's number. :"
+        ]
+      },
+      {
+        "name": "OSCILLATIONS AND WAVES",
+        "subtopics": [
+          "Oscillations and periodic motion – time period",
+          "Frequency",
+          "Displacement as a function of time. Periodic functions. Simple harmonic motion (S.H.M.) and its equation",
+          "Phase: oscillations of a spring -restoring force and force constant: energy in S.H.M. - Kinetic and potential energies",
+          "Simple pendulum - derivation of expression for its time period: Wave motion. Longitudinal and transverse waves",
+          "Speed of travelling wave. Displacement relation for a progressive wave. Principle of superposition of waves",
+          "Reflection of waves. Standing waves in strings and organ pipes",
+          "Fundamental mode and harmonics. Beats. :"
+        ]
+      },
+      {
+        "name": "ELECTROSTATICS",
+        "subtopics": [
+          "Electric charges: Conservation of charge. Coulomb's law forces between two point charges",
+          "Electric field lines. Electric dipole",
+          "Uniformly charged infinite plane sheet",
+          "And uniformly charged thin spherical shell. Electric potential and its calculation for a point charge",
+          "Electric dipole and system of charges",
+          "Potential difference",
+          "Equipotential surfaces",
+          "Capacitors and capacitances",
+          "The combination of capacitors in series and parallel",
+          "Capacitance of a parallel plate capacitor with and without dielectric medium between the plates. Energy stored in a capacitor. :"
+        ]
+      },
+      {
+        "name": "CURRENT ELECTRICITY",
+        "subtopics": [
+          "Electric current. Drift velocity",
+          "Temperature dependence of resistance. Internal resistance",
+          "Potential difference and emf of a cell",
+          "A combination of cells in series and parallel. Kirchhoff’s laws and their applications. Wheatstone bridge. Metre Bridge. :"
+        ]
+      },
+      {
+        "name": "MAGNETIC EFFECTS OF CURRENT AND MAGNETISM",
+        "subtopics": [
+          "Its sensitivity",
+          "Magnetic field lines",
+          "Dia- and ferromagnetic substances with examples",
+          "Effect of temperature on magnetic properties. :"
+        ]
+      },
+      {
+        "name": "ELECTROMAGNETIC INDUCTION AND ALTERNATING CURRENTS",
+        "subtopics": [
+          "Electromagnetic induction: Faraday's law. Induced emf and current: Lenz’s Law",
+          "Eddy currents. Self and mutual inductance. Alternating currents",
+          "Peak and RMS value of alternating current/ voltage: reactance and impedance: LCR series circuit",
+          "Resonance: power in AC circuits",
+          "Wattless current. AC generator and transformer. :"
+        ]
+      },
+      {
+        "name": "ELECTROMAGNETIC WAVES",
+        "subtopics": [
+          "Displacement current. Electromagnetic waves and their characteristics",
+          "Transverse nature of electromagnetic waves",
+          "Electromagnetic spectrum (radio waves",
+          "Microwaves",
+          "Infrared",
+          "Visible",
+          "Ultraviolet. X-rays. Gamma rays)",
+          "Applications of e.m. waves. :"
+        ]
+      },
+      {
+        "name": "OPTICS",
+        "subtopics": [
+          "Reflection of light",
+          "Spherical mirrors",
+          "Morror formula. Refraction of light at plane and spherical surfaces",
+          "Young's double-slit experiment and expression for fringe width",
+          "Coherent sources",
+          "And sustained interference of light. Diffraction due to a single slit",
+          "Width of central maximum.. Polarization",
+          "Plane-polarized light: Brewster's law",
+          "Uses of plane -polarized light and Polaroid. :"
+        ]
+      },
+      {
+        "name": "DUAL NATURE OF MATTER AND RADIATION",
+        "subtopics": [
+          "Dual nature of radiation. Photoelectric effect. Hertz and Lenard's observations",
+          "Einstein's photoelectric equation: particle nature of light. Matter wa ves-wave nature of particle",
+          "De Broglie relation.. :"
+        ]
+      },
+      {
+        "name": "ATOMS AND NUCLEI",
+        "subtopics": [
+          "Alpha-particle scattering experiment",
+          "Rutherford's model of atom",
+          "Bohr model",
+          "Energy levels",
+          "Hydrogen spectrum. Composition and size of nucleus",
+          "Atomic masses",
+          "Mass-energy relation",
+          "Mass defect",
+          "Binding energy per nucleon and its variation with mass number",
+          "Nuclear fission",
+          "And fusion. :"
+        ]
+      },
+      {
+        "name": "ELECTRONIC DEVICES",
+        "subtopics": [
+          "Semiconductors",
+          "Semiconductor diode: I-V characteristics in forward and reverse bias",
+          "Diode as a rectifier",
+          "I-V characteristics of LED. the photodiode",
+          "Solar cell",
+          "And Zener diode",
+          "Zener diode as a voltage regulator.. Logic gates (OR. AND. NOT. NAND and NOR). :"
+        ]
+      },
+      {
+        "name": "EXPERIMENTAL SKILLS",
+        "subtopics": [
+          "Familiarity with the basic approach and observations of the experiments and activities:",
+          "Vernier calipers-its use to measure the internal and external diameter and depth of a vessel.",
+          "Screw gauge-its use to determine thickness/ diameter of thin sheet/wire.",
+          "Simple Pendulum-dissipation of energy by plotting a graph between the square of amplitude and time.",
+          "Metre Scale - the mass of a given object by the principle of moments.",
+          "Young's modulus of elasticity of the material of a metallic wire.",
+          "Surf ace tension of water by capillary rise and effect of detergents",
+          "Co-efficient of Viscosity of a given viscous liquid by measuring terminal velocity of a given spherical body",
+          "Speed of sound in air at room temperature using a resonance tube",
+          "Specific heat capacity of a given",
+          "Solid and",
+          "Liquid by method of mixtures.",
+          "The resistivity of the material of a given wire using a metre bridge.",
+          "The resistance of a given wire using Ohm's law.",
+          "Resistance and figure of merit of a galvanometer by half deflection method.",
+          "The focal length of",
+          "Convex mirror",
+          "Concave mirror",
+          "Convex lens",
+          "Using the parallax method.",
+          "Characteristic curves of a p-n junction diode in forward and reverse bias.",
+          "Characteristic curves of a Zener diode and finding reverse break down voltage.",
+          "Identification of Diode. LED",
+          ". Resistor. A capacitor from a mixed collection of such items."
+        ]
+      }
+    ]
+  },
+  {
+    "subject": "Chemistry",
+    "chapters": [
+      {
+        "name": "SOME BASIC CONCEPTS IN CHEMISTRY",
+        "subtopics": [
+          "Matter and its nature",
+          "Dalton's atomic theory: Concept of atom",
+          "Molecule",
+          "Element",
+          "And compound:: Laws of chemical combination",
+          "Atomic and molecular masses",
+          "Mole concept",
+          "Molar mass",
+          "Percentage composition",
+          "Empirical and molecular formulae: Chemical equations and stoichiometry. :"
+        ]
+      },
+      {
+        "name": "ATOMIC STRUCTURE",
+        "subtopics": [
+          "Nature of electromagnetic radiation",
+          "Photoelectric effect",
+          "Spectrum of the hydrogen atom. Bohr model of a hydrogen atom - its postulates",
+          "Derivation of the relations for the energy of the electron and radii of the different orbits",
+          "Limitations of Bohr's model",
+          "Dual nature of matter",
+          "De Broglie's relationship. Heisenberg uncertainty principle. Elementary ideas of quantum mechanics",
+          "Quantum mechanics",
+          "The quantum mechanical model of the atom",
+          "Various quantum numbers (principal",
+          "Angular momentum",
+          "And magnetic quantum numbers) and their significance",
+          "Shapes of s",
+          "And d - orbitals",
+          "Electronic configuration of elements",
+          "Extra stability of half-filled and completely filled orbitals. :"
+        ]
+      },
+      {
+        "name": "CHEMICAL BONDING AND MOLECULAR STRUCTURE",
+        "subtopics": [
+          "Kossel - Lewis approach to chemical bond formation",
+          "The concept of ionic and covalent bonds. Ionic Bonding: Formation of ionic bonds",
+          "Factors affecting the formation of ionic bonds",
+          "Calculation of lattice enthalpy. Covalent Bonding: Concept of electronegativity. Fajan’s rule",
+          "The concept of hybridization involving s",
+          "And d orbitals",
+          "Resonance. Molecular Orbital Theory - Its important features. LCAOs",
+          "Types of molecular orbitals (bonding",
+          "Antibonding)",
+          "Sigma and pi-bonds",
+          "Molecular orbital electronic configurations of homonuclear diatomic molecules",
+          "The concept of bond order",
+          "Bond length",
+          "And bond energy. Elementary idea of metallic bonding. Hydrogen bonding and its applications. :"
+        ]
+      },
+      {
+        "name": "CHEMICAL THERMODYNAMICS",
+        "subtopics": [
+          "Fundamentals of thermodynamics: System and surroundings",
+          "Extensive and intensive properties",
+          "State functions",
+          "Types of processes. The first law of thermodynamics - Concept of work",
+          "Heat internal energy and enthalpy",
+          "Heat capacity",
+          "Molar heat capacity",
+          "Hess’s law of constant heat summation",
+          "Enthalpies of bond dissociation",
+          "Combustion",
+          "Formation",
+          "Atomization",
+          "Sublimation",
+          "Phase transition",
+          "Hydration",
+          "Ionization",
+          "And solution. The second law of thermodynamics - Spontaneity of processes"
+        ]
+      },
+      {
+        "name": "SOLUTIONS",
+        "subtopics": [
+          "Different methods for expressing the concentration of solution - molality",
+          "Molarity",
+          "Mole fraction",
+          "Percentage (by volume and mass both)",
+          "The vapour pressure of solutions and Raoult's Law - Ideal and non-ideal solutions",
+          "Vapour pressure - composition",
+          "Plots for ideal and non -ideal solutions",
+          "Colligative properties of dilute solutions - a relative lowering of vapour pressure",
+          "Depression of freezing point",
+          "The elevation of boiling point and osmotic pressure",
+          "Determination of molecular mass using colligative properties",
+          "Abnormal value of molar mass",
+          "Van’t Hoff factor and its significance. :"
+        ]
+      },
+      {
+        "name": "EQUILIBRIUM",
+        "subtopics": [
+          "Meaning of equilibrium",
+          "The concept of dynamic equilibrium. Equilibria involving physical processes: Solid-liquid",
+          "Liquid - gas and solid-gas equilibria",
+          "Equilibrium constants (K p and K c ) and their significance",
+          "The significance of G and G in chemical equilibrium",
+          "Factors affecting equilibrium concentration",
+          "Pressure",
+          "Temperature",
+          "The effect of catalyst",
+          "Le Chatelier’s principle. Ionic equilibrium: Weak and strong electrolytes",
+          "Ionization of electrolytes",
+          "Various concepts of acids and bases (Arrhenius. Bronsted - Lowry and Lewis) and their ionization",
+          "Acid-base equilibria (including multistage ionization) and ionization constants",
+          "Ionization of water. pH scale",
+          "Common ion effect",
+          "Hydrolysis of salts and pH of their solutions",
+          "The solubility of sparingly soluble salts and solubility products",
+          "Buffer solutions. :"
+        ]
+      },
+      {
+        "name": "REDOX REACTIONS AND ELECTROCHEMISTRY",
+        "subtopics": [
+          "Electronic concepts of oxidation and reduction",
+          "Redox reactions",
+          "Oxidation number",
+          "Rules for assigning oxidation number",
+          "Balancing of redox reactions. Electrolytic and metallic conduction",
+          "Conductance in electrolytic solutions",
+          "Different types of electrodes",
+          "Electrode potentials including standard electrode potential",
+          "Half - cell and cell reactions",
+          "Emf of a Galvanic cell and its measurement: Nernst equation and its applications",
+          "Relationship between cell potential and Gibbs' energy change: Dry cell and lead accumulator",
+          "Fuel cells. :"
+        ]
+      },
+      {
+        "name": "CHEMICAL KINETICS",
+        "subtopics": [
+          "Rate of a chemical reaction",
+          "Factors affecting the rate of reactions: concentra tion",
+          "Temperature",
+          "Pressure",
+          "And catalyst",
+          "Elementary and complex reactions",
+          "Order and molecularity of reactions",
+          "Rate law",
+          "Rate constant and its units",
+          "Differential and integral forms of zero and first-order reactions",
+          "Their characteristics and half -lives",
+          "The effect of temperature on the rate of reactions",
+          "Arrhenius theory",
+          "Activation energy and its calculation",
+          "Collision theory of bimolecular gaseous reactions (no derivation). INORGANIC CHEMISTRY :"
+        ]
+      },
+      {
+        "name": "CLASSIFICATION OF ELEMENTS AND PERIODICITY IN PROPERTIES",
+        "subtopics": [
+          "Modem periodic law and present form of the periodic table",
+          "P. d and f block elements",
+          "Periodic trends in properties of elements atomic and ionic radii",
+          "Ionization enthalpy",
+          "Electron gain enthalpy",
+          "Valence",
+          "Oxidation states",
+          "And chemical reactivity. :"
+        ]
+      },
+      {
+        "name": "P- BLOCK ELEMENTS",
+        "subtopics": [
+          "Unique behaviour of the first element in each group. : d - and f- BLOCK ELEMENTS Transition Elements General introduction",
+          "Electronic configuration",
+          "Occurrence and characteristics",
+          "General trends in properties of the first-row transition elements - physical properties",
+          "Ionization enthalpy",
+          "Oxidation states",
+          "Atomic radii",
+          "Colour",
+          "Catalytic behaviour",
+          "Magnetic properties",
+          "Complex formation",
+          "Interstitial compounds",
+          "Alloy formation",
+          "Preparation",
+          "Properties",
+          "And uses of K 2 Cr 2 O 7",
+          "And KMnO 4 . Inner Transition Elements Lanthanoids - Electronic configuration",
+          "And lanthanoid contraction. Actinoids - Electronic configuration and oxidation states. :"
+        ]
+      },
+      {
+        "name": "CO-ORDINATION COMPOUNDS",
+        "subtopics": [
+          "Introduction to coordination compounds. Werner's theory",
+          "Ligands",
+          "Coordination number",
+          "Denticity. chelation",
+          "IUPAC nomenclature of mononuclear co-ordination compounds",
+          "Isomerism",
+          "Bonding-Valence bond approach and basic ideas of Crystal field theory",
+          "Colour and magnetic properties",
+          "Importance of co-ordination compounds (in qualitative analysis",
+          "Extraction of metals and in biological systems). ORGANIC CHEMISTRY :"
+        ]
+      },
+      {
+        "name": "PURIFICATION AND CHARACTERISATION OF ORGANIC COMPOUNDS",
+        "subtopics": [
+          "Purification - Crystallization",
+          "Sublimation",
+          "Distillation",
+          "Differential extraction",
+          "And chromatography - principles and their applications. Qualitative analysis - Detection of nitrogen",
+          "Sulphur",
+          "Phosphorus",
+          "And halogens. Quantitative analysis (basic principles only) - Estimation of carbon",
+          "Hydrogen",
+          "Nitrogen",
+          "Halogens",
+          "Phosphorus. Calculations of empirical formulae and molecular formulae: Numerical problems in organic quantitative analysis"
+        ]
+      },
+      {
+        "name": "SOME BASIC PRINCIPLES OF ORGANIC CHEMISTRY",
+        "subtopics": [
+          "Oxygen",
+          "Nitrogen",
+          "And sulphur",
+          "Carbocations",
+          "And carbanions",
+          "Stability of carbocations and free radicals",
+          "Electrophiles",
+          "And nucleophiles. Electronic displacement in a covalent bond - Inductive effect",
+          "Electromeric effect",
+          "Resonance",
+          "And hyperconjugation. Common types of organic reactions- Substitution",
+          "Addition",
+          "Elimination",
+          "And rearrangement. : HYDROCARBONS Classification",
+          "Isomerism",
+          "IUPAC nomenclature",
+          "General methods of preparation",
+          "Properties",
+          "Halogens",
+          "Water",
+          "And hydrogen halides: Polymerization. Aromatic hydrocarbons - Nomenclature",
+          "Benzene - structure and aromaticity: Mechanism of electrophilic substitution: halogenation",
+          "Nitration. Friedel - Craft's alkylation and acylation",
+          "Directive influence of the functional group in mono- substituted benzene. :"
+        ]
+      },
+      {
+        "name": "ORGANIC COMPOUNDS CONTAINING HALOGENS",
+        "subtopics": [
+          "General methods of preparation",
+          "Properties",
+          "And reactions",
+          "Nature of C-X bond",
+          "Mechanisms of substitution reactions. Uses",
+          "Environmental effects of chloroform",
+          "Iodoform freons",
+          "And DDT. :"
+        ]
+      },
+      {
+        "name": "ORGANIC COMPOUNDS CONTAINING OXYGEN",
+        "subtopics": [
+          "General methods of preparation",
+          "Properties",
+          "Reactions",
+          "And uses. ALCOHOLS",
+          "PHENOLS",
+          "AND ETHERS Alcohols: Identification of primary",
+          "Secondary",
+          "And tertiary alcohols: mechanism of dehydration. Phenols: Acidic nature",
+          "Nucleophilic addition to >C=O group",
+          "Relative reactivities of aldehydes and ketones",
+          "Important reactions such as - Nucleophilic addition reactions (addition of HCN. NH 3",
+          "And its derivatives)",
+          "Grignard reagent",
+          "Oxidation: reduction (Wolf Kishner and Clemmensen)",
+          "The acidity of -hydrogen. aldol condensation",
+          "Cannizzaro reaction. Haloform reaction",
+          "Chemical tests to distinguish between aldehydes and Ketones. Carboxylic Acids Acidic strength and factors affecting it"
+        ]
+      },
+      {
+        "name": "ORGANIC COMPOUNDS CONTAINING NITROGEN",
+        "subtopics": [
+          "General methods of preparation. Properties",
+          "Reactions",
+          "And uses. Amines: Nomenclature",
+          "Classification structure",
+          "Basic character",
+          "And identification of primary",
+          "Secondary",
+          "And tertiary amines and their basic character. Diazonium Salts: Importance in synthetic organic chemistry. :"
+        ]
+      },
+      {
+        "name": "BIOMOLECULES",
+        "subtopics": [
+          "General introduction and importance of biomolecules. CARBOHYDRATES - Classification",
+          "Aldoses and ketoses: monosaccharides (glucose and fructose) and constituent monosaccharides of oligosaccharides (sucrose",
+          "Lactose",
+          "And maltose). PROTEINS - Elementary Idea of -amino acids",
+          "Peptide bond",
+          "Polypeptides. Proteins: primary",
+          "Secondary",
+          "Tertiary",
+          "And quaternary structure (qualitative idea only)",
+          "Denaturation of proteins"
+        ]
+      },
+      {
+        "name": "PRINCIPLES RELATED TO PRACTICAL CHEMISTRY",
+        "subtopics": [
+          "Detection of extra elements (Nitrogen",
+          "Sulphur",
+          "Halogens) in organic compounds",
+          "Detection of the following functional groups",
+          "Hydroxyl (alcoholic and phenolic)",
+          "Carbonyl (aldehyde and ketones) carboxyl",
+          "And amino groups in organic compounds.  The chemistry involved in the preparation of the following: Inorganic compounds",
+          "Mohr’s salt",
+          "Potash alum. Organic compounds: Acetanilide",
+          "P-nitro acetanilide",
+          "Aniline yellow",
+          "Iodoform.  The chemistry involved in the titrimetric exercises – Acids",
+          "Bases and the use of indicators",
+          "Oxalic- acid vs KMnO 4",
+          "Mohr’s salt vs KMnO 4  Chemical principles involved in the qualitative salt analysis: Cations – Pb2+",
+          "NH+ Anions- CO2−",
+          "I- ( Insoluble salts excluded). 3 4 Chemical principles involved in the following experiments:",
+          "Enthalpy of solution of CuSO . Enthalpy of neutralization of strong acid and strong base.",
+          "Preparation of lyophilic and lyophobic sols.",
+          "Kinetic study of the reaction of iodide ions with hydrogen peroxide at room temperature."
+        ]
+      }
+    ]
+  },
+  {
+    "subject": "Biology",
+    "chapters": [
+      {
+        "name": "Diversity In Living World",
+        "subtopics": [
+          "What is living?",
+          "Biodiversity",
+          "Need for classification",
+          "Taxonomy & Systematics",
+          "Concept of species and taxonomical hierarchy",
+          "Binomial nomenclature",
+          "Five kingdom classification",
+          "Salient features and classification of Monera",
+          "Protista and Fungi into major groups",
+          "Lichens",
+          "Viruses and Viroids.",
+          "Salient features and classification of plants into major groups-Algae",
+          "Bryophytes",
+          "Pteridophytes",
+          "Gymnosperms (three to five salient and distinguishing features and at least two examples of each category)"
+        ]
+      },
+      {
+        "name": "Structural Organisation In Animals And Plants",
+        "subtopics": [
+          "Morphology and modifications",
+          "Tissues",
+          "Anatomy and functions of different parts of flowering plants: Root",
+          "Inflorescence- cymose and recemose",
+          "Flower",
+          "Fruit and seed (To be dealt along with the relevant practical of the Practical Syllabus) Family (malvaceae",
+          "Cruciferae",
+          "Leguminoceae",
+          "Compositae",
+          "Graminae).",
+          "Animal tissues",
+          "Morphology",
+          "Anatomy and functions of different systems (digestive",
+          "Circulatory",
+          "Respiratory",
+          "Nervous and reproductive) of an insect (Frog). (Brief account only) :"
+        ]
+      },
+      {
+        "name": "Cell Structure And Function",
+        "subtopics": [
+          "Cell theory and cell as the basic unit of life",
+          "Structure of prokaryotic and eukaryotic cell",
+          "Plant cell and animal cell",
+          "Cell envelope",
+          "Cell membrane",
+          "Cell wall",
+          "Cell organelles- structure and function",
+          "Endomembrane system-endoplasmic reticulum",
+          "Golgi bodies",
+          "Lysosomes",
+          "Vacuoles",
+          "Mitochondria",
+          "Ribosomes",
+          "Plastids",
+          "Micro bodies",
+          "Cytoskeleton",
+          "Cilia",
+          "Flagella",
+          "Centrioles (ultra structure and function)",
+          "Nucleus-nuclear membrane",
+          "Chromatin",
+          "Nucleolus.",
+          "Chemical constituents of living cells: Biomolecules -structure and function of proteins",
+          "Carbodydrates",
+          "Lipids",
+          "Nucleic acids",
+          "Enzymes-types",
+          "Properties",
+          "Enzyme action",
+          "Classification and nomenclature of anzymes",
+          "B Cell division: Cell cycle",
+          "Mitosis",
+          "Meiosis and their significance. :"
+        ]
+      },
+      {
+        "name": "Plant Physiology",
+        "subtopics": [
+          "Photosynthesis: Photosynthesis as a means of Autotrophic nutrition",
+          "Site of photosynthesis take place",
+          "Pigments involved in Photosynthesis (Elementary idea)",
+          "Photochemical and biosynthetic phases of photosynthesis",
+          "Cyclic and non cyclic and photophosphorylation",
+          "Chemiosmotic hypothesis",
+          "Photorespiration C3 and C4 pathways",
+          "Factors affecting photosynthesis.",
+          "Respiration: Exchange gases",
+          "Cellular respiration-glycolysis",
+          "Fermentation (anaerobic)",
+          "TCA cycle and electron transport system (aerobic)",
+          "Energy relations - Number of ATP molecules generated",
+          "Amphibolic pathways",
+          "Respiratory quotient.",
+          "Plant growth and development: Seed germination",
+          "Phases of Plant growth and plant growth rate",
+          "Conditions of growth",
+          "Differentiation",
+          "Dedifferentiation and redifferentiation",
+          "Sequence of developmental process in a plant cell",
+          "Growth regulators- auxin",
+          "Gibberellin",
+          "Cytokinin",
+          "Ethylene"
+        ]
+      },
+      {
+        "name": "Human Physiology",
+        "subtopics": [
+          "Breathing and Respiration: Respiratory organs in animals (recall only)",
+          "Respiratory system in humans",
+          "Mechanism of breathing and its regulation in humans -Exchange of gases",
+          "Transport of gases and regulation of respiration Respiratory volumes",
+          "Disorders related to respiration-Asthma",
+          "Emphysema",
+          "Occupational respiratory disorders.",
+          "Body fluids and circulation: Composition of blood",
+          "Blood groups",
+          "Coagulation of blood",
+          "Composition of lymph and its function",
+          "Human circulatory system-Structure of human heart and blood vessels",
+          "Cardiac cycle",
+          "Cardiac output",
+          "Double circulation",
+          "Regulation of cardiac activity",
+          "Disorders of circulatory system-Hypertension",
+          "Coronary artery disease",
+          "Angina pectoris",
+          "Heart failure.",
+          "Excretory products and their elimination: Modes of excretion- Ammonotelism",
+          "Ureotelism",
+          "Uricotelism",
+          "Human excretory system-structure and fuction",
+          "Urine formation",
+          "Osmoregulation",
+          "Regulation of kidney function-Renin-angiotensin",
+          "Atrial Natriuretic Factor",
+          "ADH and Diabetes insipidus",
+          "Role of other organs in excretion",
+          "Disorders",
+          "Uraemia",
+          "Renal failure",
+          "Renal calculi",
+          "Nephritis",
+          "Dialysis and artificial kidney.",
+          "Locomotion and Movement: Types of movement - ciliary",
+          "Fiagellar",
+          "Muscular",
+          "Skeletal muscle- contractile proteins and muscle contraction",
+          "Skeletal system and its functions (To be dealt with the relevant practical of Practical syllabus)",
+          "Joints",
+          "Disorders of muscular and skeletal system-Myasthenia gravis",
+          "Tetany",
+          "Muscular dystrophy",
+          "Arthritis",
+          "Osteoporosis",
+          "Gout.",
+          "Neural control and coordination: Neuron and nerves",
+          "Nervous system in humanscentral nervous system",
+          "Peripheral nervous system and visceral nervous system",
+          "Generation and conduction of nerve impulse",
+          "Chemical coordination and regulation: Endocrine glands and hormones",
+          "Human endocrine system-Hypothalamus",
+          "Pituitary",
+          "Pineal",
+          "Thyroid",
+          "Parathyroid",
+          "Adrenal",
+          "Pancreas",
+          "Gonads",
+          "Mechanism of hormone action (Elementary Idea)",
+          "Role of hormones as messengers and regulators",
+          "Hypo -and hyperactivity and related disorders (Common disorders e.g. Dwarfism",
+          "Acromegaly",
+          "Cretinism",
+          "Goiter",
+          "Exopthalmic goiter",
+          "Diabetes",
+          "Addison’s disease). (Imp: Diseases and disorders mentioned above to be dealt in brief.) :"
+        ]
+      },
+      {
+        "name": "Reproduction",
+        "subtopics": [
+          "Sexual reproduction in flowering plants: Flower structure",
+          "Development of male and female gametophytes",
+          "Pollination -types",
+          "Agencies and examples",
+          "Outbreeding devices",
+          "Pollen-Pistil interaction",
+          "Double fertilization",
+          "Post fertilization events- Development of endosperm and embryo",
+          "Development of seed and formation of fruit",
+          "Special modes - apomixis",
+          "Parthenocarpy",
+          "Polyembryony",
+          "Significance of seed and fruit formation.",
+          "Human Reproduction: Male and female reproductive systems",
+          "Microscopic anatomy of testis and ovary",
+          "Gametogenesis-spermatogenesis & oogenesis",
+          "Menstrual cycle",
+          "Fertilisation",
+          "Embryo development upto blastocyst formation",
+          "Implantation",
+          "Pregnancy and placenta formation (Elementary idea)",
+          "Parturition (Elementary idea)",
+          "Lactation (Elementary idea).",
+          "Reproductive health: Need for reproductive health and prevention of sexually transmitted diseases (STD)",
+          "Birth control-Need and Methods",
+          "Contraception and Medical Termination of Pregnancy (MTP)",
+          "Amniocentesis",
+          "Infertility and assisted reproductive technologies – IVF",
+          "GIFT (Elementary idea for general awareness). :"
+        ]
+      },
+      {
+        "name": "Genetics And Evolution",
+        "subtopics": [
+          "Heredity and variation: Mendelian Inheritance",
+          "Deviations from Mendelism- Incomplete dominance",
+          "Co-dominance",
+          "Multiple alleles and Inheritance of blood groups",
+          "Pleiotropy",
+          "Elementary idea of polygenic inheritance",
+          "Chromosome theory of inheritance",
+          "Chromosomes and genes",
+          "Sex determination -In humans",
+          "Birds",
+          "Honey bee",
+          "Linkage and crossing over",
+          "Sex linked inheritance-Haemophilia",
+          "Colour blindness",
+          "Mendelian disorders in humans-Thalassemia",
+          "Chromosomal disorders in humans",
+          "Down’s syndrome",
+          "Turner’s and Klinefelter’s syndromes.",
+          "Molecular basis of Inheritance: Search for genetic material and DNA as genetic material",
+          "Structure of DNA and RNA",
+          "DNA packaging",
+          "DNA replication",
+          "Central dogma",
+          "Transcription",
+          "Genetic code",
+          "Translation",
+          "Gene expression and regulation- Lac Operon",
+          "Genome and human genome project",
+          "DNA finger printing",
+          "Protein biosynthesis.",
+          "Evolution: Origin of life",
+          "Biological evolution and evidences for biological evolution from Paleontology",
+          "Comparative anatomy",
+          "Embryology and molecular evidence)",
+          "Darwin’s contribution",
+          "Modern Synthetic theory of Evolution",
+          "Mechanism of evolution- Variation (Mutation and Recombination) and Natural Selection with examples",
+          "Types of natural selection",
+          "Gene flow and genetic drift",
+          "Hardy -Weinberg’s principle",
+          "Adaptive Radiation",
+          "Human evolution. :"
+        ]
+      },
+      {
+        "name": "Biology And Human Welfare",
+        "subtopics": [
+          "Health and Disease",
+          "Pathogens",
+          "Parasites causing human diseases (Malaria",
+          "Filariasis",
+          "Ascariasis. Typhoid",
+          "Pneumonia",
+          "Common cold",
+          "Amoebiasis",
+          "Ring worm",
+          "Dengue",
+          "Chikungunya)",
+          "Basic concepts of immunology-vaccines",
+          "Cancer",
+          "HIV and AIDS",
+          "Adolescence",
+          "Drug and alcohol abuse.Tobacco abuse",
+          "Microbes in human welfare: In household food processing",
+          "Industrial production",
+          "Sewage treatment",
+          "Energy generation and as biocontrol agents and biofertilizers. :"
+        ]
+      },
+      {
+        "name": "Biotechnology And Its Applications",
+        "subtopics": [
+          "Principles and process of Biotechnology: Genetic engineering (Recombinant DNA technology).",
+          "Application of Biotechnology in health and agriculture: Human insulin and vaccine production",
+          "Gene therapy",
+          "Genetically modified organisms-Bt crops",
+          "Transgenic Animals",
+          "Biosafety issues-Biopiracy and patents. :"
+        ]
+      },
+      {
+        "name": "Ecology And Environment",
+        "subtopics": [
+          "Organisms and environmentPopulation interactions-mutualism",
+          "Competition",
+          "Predation",
+          "Parasitism",
+          "Population attributes-growth",
+          "Birth rate and death rate",
+          "Age distribution.",
+          "Ecosystem: Patterns",
+          "Components",
+          "Productivity and decomposition",
+          "Energy flow",
+          "Pyramids of number",
+          "Biomass",
+          "Energy",
+          "Biodiversity and its conservation: Concept of Biodiversity",
+          "Patterns of Biodiversity",
+          "Importance of Biodiversity",
+          "Loss of Biodiversity",
+          "Biodiversity conservation",
+          "Hotspots",
+          "Endangered organisms",
+          "Extinction",
+          "Red Data Book",
+          "Biosphere reserves",
+          "National parks and sanctuaries",
+          "Sacred Groves."
+        ]
+      }
+    ]
+  }
+]

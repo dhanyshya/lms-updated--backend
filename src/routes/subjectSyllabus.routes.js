@@ -31,6 +31,7 @@ const upload = multer({
 
 // Subject Syllabus Routes
 router.post('/upload', subjectSyllabusController.uploadSyllabus);
+router.get('/chapters', subjectSyllabusController.getChaptersByProfile);
 router.put('/:id', subjectSyllabusController.updateSyllabus);
 router.get('/', subjectSyllabusController.getSyllabi);
 router.delete('/:id', subjectSyllabusController.deleteSyllabus);

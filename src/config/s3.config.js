@@ -13,7 +13,7 @@ const { S3Client } = require("@aws-sdk/client-s3");
 // REGION and BUCKET_NAME are defined as constants here to avoid .env usage.
 
 const REGION = process.env.AWS_REGION || "us-east-1";
-const BUCKET_NAME = process.env.AWS_BUCKET_NAME || "lms-syllabus-storage";
+const BUCKET_NAME = process.env.AWS_BUCKET_NAME || "ai-lms-storage";
 
 const s3Client = new S3Client({
     region: REGION

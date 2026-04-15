@@ -3,7 +3,14 @@ const router = express.Router();
 const multer = require('multer');
 const multerS3 = require('multer-s3');
 const { s3Client, BUCKET_NAME } = require('../config/s3.config');
-const { uploadSyllabus, getSyllabi, deleteSyllabus, updateSyllabus } = require('../controllers/examSyllabus.controller');
+const {
+    uploadSyllabus,
+    getSyllabi,
+    deleteSyllabus,
+    updateSyllabus,
+    getChaptersByExamName,
+    extractSyllabusChapters
+} = require('../controllers/examSyllabus.controller');
 
 // Configure Multer for S3
 const upload = multer({
@@ -24,8 +31,11 @@ const upload = multer({
 
 // Routes
 router.post('/upload', uploadSyllabus);
-router.put('/:id', updateSyllabus);
 router.get('/', getSyllabi);
+// Specific named routes MUST come before wildcard /:id routes
+router.get('/chapters/:examName', getChaptersByExamName);
+router.post('/extract/:id', extractSyllabusChapters);
+router.put('/:id', updateSyllabus);
 router.delete('/:id', deleteSyllabus);
 
 module.exports = router;

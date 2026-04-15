@@ -28,6 +28,7 @@ model User {
   userInfo        UserInfo?
   assignedTests   Test[]               @relation("AssignedTests")
   testResults     TestResult[]
+  enrollments     Enrollment[]
 }
 
 model UserInfo {
@@ -79,6 +80,7 @@ model Category {
   exams            Exam[]                @relation("CategoryToExam")
   streams          Stream[]              @relation("CategoryToStream")
   tests            Test[]
+  enrollments      Enrollment[]
 }
 
 model Board {
@@ -91,6 +93,7 @@ model Board {
   academicProfiles UserAcademicProfile[]
   categories       Category[]            @relation("BoardToCategory")
   streams          Stream[]              @relation("BoardToStream")
+  enrollments      Enrollment[]
 }
 
 model state {
@@ -103,6 +106,7 @@ model state {
   subjectSyllabi   SubjectSyllabus[]
   terms            Term[]
   academicProfiles UserAcademicProfile[]
+  enrollments      Enrollment[]
 }
 
 model Medium {
@@ -113,6 +117,7 @@ model Medium {
   state            state                 @relation(fields: [stateId], references: [id], onDelete: Cascade)
   subjectSyllabi   SubjectSyllabus[]
   academicProfiles UserAcademicProfile[]
+  enrollments      Enrollment[]
 
   @@map("medium")
 }
@@ -150,6 +155,7 @@ model Exam {
   syllabi          ExamSyllabus[]
   academicProfiles UserAcademicProfile[]
   categories       Category[]            @relation("CategoryToExam")
+  enrollments      Enrollment[]
 }
 
 model ExamSyllabus {
@@ -163,6 +169,7 @@ model ExamSyllabus {
   exam          Exam      @relation(fields: [examId], references: [id], onDelete: Cascade)
   embedded      String?   @map("embedded_path")
   originalFile  String?   @map("original_file")
+  chapters      Json?     @map("chapters")
 
   @@map("exam_syllabus")
 }
@@ -175,6 +182,7 @@ model Stream {
   academicProfiles UserAcademicProfile[]
   boards           Board[]               @relation("BoardToStream")
   categories       Category[]            @relation("CategoryToStream")
+  enrollments      Enrollment[]
 }
 
 model SubjectSyllabus {
@@ -198,6 +206,7 @@ model SubjectSyllabus {
   termRel       Term?    @relation(fields: [termId], references: [id])
   embedded      String?  @map("embedded_path")
   originalFile  String?  @map("original_file")
+  chapters      Json?    @map("chapters")
 
   @@map("subject_syllabus")
 }
@@ -303,4 +312,52 @@ enum TestResultStatus {
   EVALUATING
   COMPLETED
   FAILED_EVALUATION
+}
+
+model Enrollment {
+  id         Int      @id @default(autoincrement())
+  userId     Int      @map("user_id")
+  category   String?  @map("category_name")
+  board      String?  @map("board_name")
+  state      String?  @map("state_name")
+  medium     String?  @map("medium_name")
+  stream     String?  @map("stream_name")
+  exam       String?  @map("exam_name")
+  mediumId   Int?     @map("medium_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categoryRel Category? @relation(fields: [category], references: [name])
+  boardRel    Board?    @relation(fields: [board], references: [name])
+  stateRel    state?    @relation(fields: [state], references: [name])
+  mediumRel   Medium?   @relation(fields: [mediumId], references: [id])
+  streamRel   Stream?   @relation(fields: [stream], references: [name])
+  examRel     Exam?     @relation(fields: [exam], references: [name])
+
+  @@map("enrollment")
+}
+
+model LectureCache {
+  id        Int      @id @default(autoincrement())
+  subject   String
+  chapter   String
+  subtopic  String
+  audience  String
+  content   String   @db.Text
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([subject, chapter, subtopic, audience])
+  @@map("lecture_cache")
+}
+
+model VoiceSample {
+  id        Int      @id @default(autoincrement())
+  voiceName String   @unique @map("voice_name")
+  gender    String
+  s3Path    String   @map("s3_path")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("voice_samples")
 }

@@ -360,10 +360,13 @@ const getClassWiseStats = async (req, res) => {
 const updateActiveStatus = async (req, res) => {
     const { userId } = req.body;
     try {
-        if (!userId) return res.status(400).json({ message: "User ID required" });
+        const parsedId = parseInt(userId);
+        if (!userId || isNaN(parsedId)) {
+            return res.status(400).json({ message: "Valid User ID required" });
+        }
 
         const updatedUser = await prisma.user.update({
-            where: { id: parseInt(userId) },
+            where: { id: parsedId },
             data: { lastLogin: new Date() },
             select: { isActive: true }
         });
@@ -477,27 +480,22 @@ const createAdmin = async (req, res) => {
     }
 };
 
-// Upload Avatar
+// Upload Avatar - streams directly to S3 via multer-s3 middleware
 const uploadAvatar = async (req, res) => {
     try {
-
-
         if (!req.file) {
             return res.status(400).json({ message: 'No file uploaded' });
         }
 
-        // Require userId to be provided
         if (!req.body.userId) {
             return res.status(400).json({ message: 'User ID is required' });
         }
 
-        // The file is already saved by multer middleware
-        // Construct the public URL
-        const avatarUrl = `/uploads/${req.file.filename}`;
+        // multer-s3 sets req.file.location to the public S3 URL
+        const avatarUrl = req.file.location;
 
-
-        // Update user's profile picture in the database
-        const updatedUserInfo = await prisma.userInfo.upsert({
+        // Save the S3 URL to the userInfo.profilepic column in NeonDB
+        await prisma.userInfo.upsert({
             where: { userId: parseInt(req.body.userId) },
             create: {
                 userId: parseInt(req.body.userId),
@@ -508,11 +506,9 @@ const uploadAvatar = async (req, res) => {
             }
         });
 
-
-
         res.json({
             message: 'Avatar uploaded successfully',
-            filePath: avatarUrl
+            url: avatarUrl
         });
 
     } catch (error) {

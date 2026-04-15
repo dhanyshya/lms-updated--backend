@@ -63,9 +63,16 @@ app.use('/api/location', locationRoutes);
 const embeddingRoutes = require('./routes/embedding.routes');
 app.use('/embeddings', embeddingRoutes);
 
+const teachRoutes = require('./routes/teach.routes');
+app.use('/teach', teachRoutes);
+
+const voiceRoutes = require('./routes/voice.routes');
+app.use('/api/voice', voiceRoutes);
+
 // Serve static files
 const path = require('path');
 app.use('/uploads', express.static(path.join(__dirname, '../public/uploads')));
+app.use('/audio', express.static(path.join(__dirname, '../public/audio')));
 
 app.get('/', (req, res) => {
     res.send('LMS Backend is running');

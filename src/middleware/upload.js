@@ -1,28 +1,8 @@
 const multer = require('multer');
-const path = require('path');
-const fs = require('fs');
+const multerS3 = require('multer-s3');
+const { s3Client, BUCKET_NAME, REGION } = require('../config/s3.config');
 
-// Ensure uploads directory exists
-const uploadDir = path.join(__dirname, '../../public/uploads');
-if (!fs.existsSync(uploadDir)) {
-    fs.mkdirSync(uploadDir, { recursive: true });
-}
-
-// Configure storage
-const storage = multer.diskStorage({
-    destination: function (req, file, cb) {
-        cb(null, uploadDir);
-    },
-    filename: function (req, file, cb) {
-        // Create unique filename: userId-timestamp.ext or random-timestamp.ext
-        // Since we might not have userId in request body yet (depends on if it's sent before file),
-        // we'll use a timestamp + random number strategy for uniqueness.
-        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-        cb(null, 'avatar-' + uniqueSuffix + path.extname(file.originalname));
-    }
-});
-
-// Filter for images
+// Filter for images only
 const fileFilter = (req, file, cb) => {
     if (file.mimetype.startsWith('image/')) {
         cb(null, true);
@@ -31,10 +11,20 @@ const fileFilter = (req, file, cb) => {
     }
 };
 
+// Use multer-s3 to stream directly to S3 under the 'profile-pic/' folder
 const upload = multer({
-    storage: storage,
+    storage: multerS3({
+        s3: s3Client,
+        bucket: BUCKET_NAME,
+        contentType: multerS3.AUTO_CONTENT_TYPE,
+        key: function (req, file, cb) {
+            const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+            const ext = file.originalname.split('.').pop();
+            cb(null, `profilepic/avatar-${uniqueSuffix}.${ext}`);
+        }
+    }),
     limits: {
-        fileSize: 5 * 1024 * 1024 // 5MB limit
+        fileSize: 5 * 1024 * 1024 // 5 MB
     },
     fileFilter: fileFilter
 });

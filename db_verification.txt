@@ -1,0 +1,196 @@
+ID 8: 3 subjects
+  Physics: 20 chapters
+    1. PHYSICS AND MEASUREMENT → 10 subtopics
+       - Units of measurements
+       - System of Units
+       - S I Units
+    2. KINEMATICS → 18 subtopics
+       - The frame of reference
+       - Motion in a straight line
+       - Position- time graph
+    3. LAWS OF MOTION → 8 subtopics
+       - Force and inertia
+       - Newton’s First law of motion
+       - Momentum
+    4. WORK, ENERGY, AND POWER → 6 subtopics
+       - Work done by a constant force and a variable force
+       - Kinetic and potential energies
+       - Work -energy theorem
+    5. ROTATIONAL MOTION → 14 subtopics
+       - Centre of the mass of a two -particle system
+       - Centre of the mass of a rigid body
+       - Basic conc epts of rotational motion
+    6. GRAVITATION → 4 subtopics
+       - Gravitational potential. Escape velocity
+       - Motion of a satellite
+       - Orbital velocity
+    7. PROPERTIES OF SOLIDS AND LIQUIDS → 21 subtopics
+       - Elastic behaviour
+       - Stress-strain relationship
+       - Hooke's Law. Young's modulus
+    8. THERMODYNAMICS → 5 subtopics
+       - Thermal equilibrium
+       - Zeroth law of thermodynamics
+       - The concept of temperature. Heat
+    9. KINETIC THEORY OF GASES → 4 subtopics
+       - Equation of state of a perfect gas
+       - Work done on compressing a gas
+       - Kinetic theory of gases - assumptions
+    10. OSCILLATIONS AND WAVES → 8 subtopics
+       - Oscillations and periodic motion – time period
+       - Frequency
+       - Displacement as a function of time. Periodic functions. Simple harmonic motion (S.H.M.) and its equation
+    11. ELECTROSTATICS → 10 subtopics
+       - Electric charges: Conservation of charge. Coulomb's law forces between two point charges
+       - Electric field lines. Electric dipole
+       - Uniformly charged infinite plane sheet
+    12. CURRENT ELECTRICITY → 4 subtopics
+       - Electric current. Drift velocity
+       - Temperature dependence of resistance. Internal resistance
+       - Potential difference and emf of a cell
+    13. MAGNETIC EFFECTS OF CURRENT AND MAGNETISM → 4 subtopics
+       - Its sensitivity
+       - Magnetic field lines
+       - Dia- and ferromagnetic substances with examples
+    14. ELECTROMAGNETIC INDUCTION AND ALTERNATING CURRENTS → 5 subtopics
+       - Electromagnetic induction: Faraday's law. Induced emf and current: Lenz’s Law
+       - Eddy currents. Self and mutual inductance. Alternating currents
+       - Peak and RMS value of alternating current/ voltage: reactance and impedance: LCR series circuit
+    15. ELECTROMAGNETIC WAVES → 8 subtopics
+       - Displacement current. Electromagnetic waves and their characteristics
+       - Transverse nature of electromagnetic waves
+       - Electromagnetic spectrum (radio waves
+    16. OPTICS → 9 subtopics
+       - Reflection of light
+       - Spherical mirrors
+       - Morror formula. Refraction of light at plane and spherical surfaces
+    17. DUAL NATURE OF MATTER AND RADIATION → 3 subtopics
+       - Dual nature of radiation. Photoelectric effect. Hertz and Lenard's observations
+       - Einstein's photoelectric equation: particle nature of light. Matter wa ves-wave nature of particle
+       - De Broglie relation.. :
+    18. ATOMS AND NUCLEI → 11 subtopics
+       - Alpha-particle scattering experiment
+       - Rutherford's model of atom
+       - Bohr model
+    19. ELECTRONIC DEVICES → 7 subtopics
+       - Semiconductors
+       - Semiconductor diode: I-V characteristics in forward and reverse bias
+       - Diode as a rectifier
+    20. EXPERIMENTAL SKILLS → 24 subtopics
+       - Familiarity with the basic approach and observations of the experiments and activities:
+       - Vernier calipers-its use to measure the internal and external diameter and depth of a vessel.
+       - Screw gauge-its use to determine thickness/ diameter of thin sheet/wire.
+  Chemistry: 18 chapters
+    1. SOME BASIC CONCEPTS IN CHEMISTRY → 10 subtopics
+       - Matter and its nature
+       - Dalton's atomic theory: Concept of atom
+       - Molecule
+    2. ATOMIC STRUCTURE → 16 subtopics
+       - Nature of electromagnetic radiation
+       - Photoelectric effect
+       - Spectrum of the hydrogen atom. Bohr model of a hydrogen atom - its postulates
+    3. CHEMICAL BONDING AND MOLECULAR STRUCTURE → 14 subtopics
+       - Kossel - Lewis approach to chemical bond formation
+       - The concept of ionic and covalent bonds. Ionic Bonding: Formation of ionic bonds
+       - Factors affecting the formation of ionic bonds
+    4. CHEMICAL THERMODYNAMICS → 17 subtopics
+       - Fundamentals of thermodynamics: System and surroundings
+       - Extensive and intensive properties
+       - State functions
+    5. SOLUTIONS → 13 subtopics
+       - Different methods for expressing the concentration of solution - molality
+       - Molarity
+       - Mole fraction
+    6. EQUILIBRIUM → 18 subtopics
+       - Meaning of equilibrium
+       - The concept of dynamic equilibrium. Equilibria involving physical processes: Solid-liquid
+       - Liquid - gas and solid-gas equilibria
+    7. REDOX REACTIONS AND ELECTROCHEMISTRY → 12 subtopics
+       - Electronic concepts of oxidation and reduction
+       - Redox reactions
+       - Oxidation number
+    8. CHEMICAL KINETICS → 15 subtopics
+       - Rate of a chemical reaction
+       - Factors affecting the rate of reactions: concentra tion
+       - Temperature
+    9. CLASSIFICATION OF ELEMENTS AND PERIODICITY IN PROPERTIES → 8 subtopics
+       - Modem periodic law and present form of the periodic table
+       - P. d and f block elements
+       - Periodic trends in properties of elements atomic and ionic radii
+    10. P- BLOCK ELEMENTS → 18 subtopics
+       - Unique behaviour of the first element in each group. : d - and f- BLOCK ELEMENTS Transition Elements General introduction
+       - Electronic configuration
+       - Occurrence and characteristics
+    11. CO-ORDINATION COMPOUNDS → 10 subtopics
+       - Introduction to coordination compounds. Werner's theory
+       - Ligands
+       - Coordination number
+    12. PURIFICATION AND CHARACTERISATION OF ORGANIC COMPOUNDS → 12 subtopics
+       - Purification - Crystallization
+       - Sublimation
+       - Distillation
+    13. SOME BASIC PRINCIPLES OF ORGANIC CHEMISTRY → 24 subtopics
+       - Oxygen
+       - Nitrogen
+       - And sulphur
+    14. ORGANIC COMPOUNDS CONTAINING HALOGENS → 8 subtopics
+       - General methods of preparation
+       - Properties
+       - And reactions
+    15. ORGANIC COMPOUNDS CONTAINING OXYGEN → 17 subtopics
+       - General methods of preparation
+       - Properties
+       - Reactions
+    16. ORGANIC COMPOUNDS CONTAINING NITROGEN → 8 subtopics
+       - General methods of preparation. Properties
+       - Reactions
+       - And uses. Amines: Nomenclature
+    17. BIOMOLECULES → 10 subtopics
+       - General introduction and importance of biomolecules. CARBOHYDRATES - Classification
+       - Aldoses and ketoses: monosaccharides (glucose and fructose) and constituent monosaccharides of oligosaccharides (sucrose
+       - Lactose
+    18. PRINCIPLES RELATED TO PRACTICAL CHEMISTRY → 20 subtopics
+       - Detection of extra elements (Nitrogen
+       - Sulphur
+       - Halogens) in organic compounds
+  Biology: 10 chapters
+    1. Diversity In Living World → 15 subtopics
+       - What is living?
+       - Biodiversity
+       - Need for classification
+    2. Structural Organisation In Animals And Plants → 16 subtopics
+       - Morphology and modifications
+       - Tissues
+       - Anatomy and functions of different parts of flowering plants: Root
+    3. Cell Structure And Function → 33 subtopics
+       - Cell theory and cell as the basic unit of life
+       - Structure of prokaryotic and eukaryotic cell
+       - Plant cell and animal cell
+    4. Plant Physiology → 25 subtopics
+       - Photosynthesis: Photosynthesis as a means of Autotrophic nutrition
+       - Site of photosynthesis take place
+       - Pigments involved in Photosynthesis (Elementary idea)
+    5. Human Physiology → 70 subtopics
+       - Breathing and Respiration: Respiratory organs in animals (recall only)
+       - Respiratory system in humans
+       - Mechanism of breathing and its regulation in humans -Exchange of gases
+    6. Reproduction → 29 subtopics
+       - Sexual reproduction in flowering plants: Flower structure
+       - Development of male and female gametophytes
+       - Pollination -types
+    7. Genetics And Evolution → 42 subtopics
+       - Heredity and variation: Mendelian Inheritance
+       - Deviations from Mendelism- Incomplete dominance
+       - Co-dominance
+    8. Biology And Human Welfare → 20 subtopics
+       - Health and Disease
+       - Pathogens
+       - Parasites causing human diseases (Malaria
+    9. Biotechnology And Its Applications → 6 subtopics
+       - Principles and process of Biotechnology: Genetic engineering (Recombinant DNA technology).
+       - Application of Biotechnology in health and agriculture: Human insulin and vaccine production
+       - Gene therapy
+    10. Ecology And Environment → 26 subtopics
+       - Organisms and environmentPopulation interactions-mutualism
+       - Competition
+       - Predation

@@ -70,6 +70,18 @@ const uploadSyllabus = async (req, res) => {
             status: () => ({ json: (data) => console.error('Async embedding error:', data) })
         });
 
+        // Trigger automatic chapter extraction
+        const { extractChaptersFromPdfUrl } = require('../services/ai-syllabus.service');
+        extractChaptersFromPdfUrl(existingPath).then(async (chapters) => {
+            if (chapters) {
+                await prisma.subjectSyllabus.update({
+                    where: { id: newSyllabus.id },
+                    data: { chapters }
+                });
+                console.log(`Updated subject syllabus ${newSyllabus.id} with extracted chapters.`);
+            }
+        }).catch(err => console.error('Error in async chapter extraction:', err));
+
         res.status(201).json(newSyllabus);
 
     } catch (error) {
@@ -228,10 +240,53 @@ const updateSyllabus = async (req, res) => {
     }
 };
 
+// Get chapters by user profile
+const getChaptersByProfile = async (req, res) => {
+    try {
+        const { category, board, medium } = req.query;
+
+        if (!category || !board) {
+            return res.status(400).json({ error: 'Category (class) and board are required' });
+        }
+
+        const query = {
+            category,
+            board,
+            chapters: { not: null }
+        };
+
+        if (medium && medium !== 'null' && medium !== 'undefined' && medium !== '') {
+            query.medium = medium;
+        }
+
+        const syllabi = await prisma.subjectSyllabus.findMany({
+            where: query,
+            select: {
+                id: true,
+                subjectName: true,
+                fileName: true,
+                chapters: true,
+                filePath: true
+            },
+            orderBy: { createdAt: 'asc' }
+        });
+
+        res.json({
+            exam: `${board} ${category}`,
+            syllabi
+        });
+
+    } catch (error) {
+        console.error('Error fetching chapters by profile:', error);
+        res.status(500).json({ error: 'Failed to fetch chapters' });
+    }
+};
+
 module.exports = {
     uploadSyllabus,
     getSyllabi,
     deleteSyllabus,
-    updateSyllabus
+    updateSyllabus,
+    getChaptersByProfile
 };
 
