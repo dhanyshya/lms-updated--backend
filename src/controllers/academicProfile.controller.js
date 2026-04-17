@@ -67,6 +67,25 @@ exports.saveAcademicProfile = async (req, res) => {
             }
         });
 
+        // Also save to Enrollment table if it's a "complete" profile step
+        // (i.e. if it has a category and either an exam or a board/state/medium)
+        const isComplete = !!(category && (examType || (board && (!state || state) && (!medium || medium))));
+        
+        if (isComplete) {
+            await prisma.enrollment.create({
+                data: {
+                    userId: parseInt(userId),
+                    category: category || null,
+                    board: board || null,
+                    state: state || null,
+                    medium: medium || null,
+                    exam: examType || null,
+                    stream: stream || null,
+                    mediumId: null // Can be updated later if needed
+                }
+            });
+        }
+
         res.json({
             message: 'Academic profile saved successfully',
             profile: academicProfile
@@ -228,7 +247,88 @@ exports.updateStream = async (req, res) => {
     }
 };
 
-/* RESET ACADEMIC PROFILE */
+/* GET ALL ENROLLMENTS FOR A USER */
+exports.getAllEnrollments = async (req, res) => {
+    const { userId } = req.params;
+
+    try {
+        const enrollments = await prisma.enrollment.findMany({
+            where: { userId: parseInt(userId) },
+            orderBy: { createdAt: 'desc' }
+        });
+
+        res.json({ enrollments });
+
+    } catch (error) {
+        console.error('Get all enrollments error:', error);
+        res.status(500).json({ message: 'Server error', error: error.message });
+    }
+};
+
+/* SWITCH ACTIVE ENROLLMENT */
+exports.switchEnrollment = async (req, res) => {
+    const { userId, enrollmentId } = req.body;
+
+    try {
+        if (!userId || !enrollmentId) {
+            return res.status(400).json({ message: 'User ID and Enrollment ID are required' });
+        }
+
+        const enrollment = await prisma.enrollment.findUnique({
+            where: { id: parseInt(enrollmentId) }
+        });
+
+        if (!enrollment || enrollment.userId !== parseInt(userId)) {
+            return res.status(404).json({ message: 'Enrollment not found' });
+        }
+
+        // Update the active UserAcademicProfile with data from the enrollment
+        const profile = await prisma.userAcademicProfile.upsert({
+            where: { userId: parseInt(userId) },
+            update: {
+                category: enrollment.category,
+                board: enrollment.board,
+                state: enrollment.state,
+                medium: enrollment.medium,
+                exam: enrollment.exam,
+                stream: enrollment.stream,
+                mediumId: enrollment.mediumId
+            },
+            create: {
+                userId: parseInt(userId),
+                category: enrollment.category,
+                board: enrollment.board,
+                state: enrollment.state,
+                medium: enrollment.medium,
+                exam: enrollment.exam,
+                stream: enrollment.stream,
+                mediumId: enrollment.mediumId
+            }
+        });
+
+        // Determine target role for user based on new profile
+        let targetRole = 'student';
+        if (enrollment.exam) {
+            targetRole = 'aspirant';
+        }
+
+        await prisma.user.update({
+            where: { id: parseInt(userId) },
+            data: { role: targetRole }
+        });
+
+        res.json({
+            message: 'Enrollment switched successfully',
+            profile
+        });
+
+    } catch (error) {
+        console.error('Switch enrollment error:', error);
+        res.status(500).json({ message: 'Server error', error: error.message });
+    }
+};
+
+/* RESET ACADEMIC PROFILE (Start new enrollment) */
 exports.resetAcademicProfile = async (req, res) => {
     const { userId } = req.body;
 
@@ -267,10 +367,11 @@ exports.resetAcademicProfile = async (req, res) => {
 module.exports = {
     saveAcademicProfile: exports.saveAcademicProfile,
     getAcademicProfile: exports.getAcademicProfile,
-    // updateClassLevel: exports.updateClassLevel,
     updateBoardSelection: exports.updateBoardSelection,
     updateExamType: exports.updateExamType,
     updateStateAndMedium: exports.updateStateAndMedium,
     updateStream: exports.updateStream,
-    resetAcademicProfile: exports.resetAcademicProfile
+    resetAcademicProfile: exports.resetAcademicProfile,
+    getAllEnrollments: exports.getAllEnrollments,
+    switchEnrollment: exports.switchEnrollment
 };

@@ -24,4 +24,8 @@ router.post('/stream', academicProfileController.updateStream);
 // Reset academic profile (Restart Enrollment)
 router.post('/reset', academicProfileController.resetAcademicProfile);
 
+// Multi-profile Enrollment endpoints
+router.get('/all/:userId', academicProfileController.getAllEnrollments);
+router.post('/switch', academicProfileController.switchEnrollment);
+
 module.exports = router;
