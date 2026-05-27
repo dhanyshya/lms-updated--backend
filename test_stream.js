@@ -9,7 +9,10 @@ async function test() {
         const stream = getTeachingResponseStream({
             subject: "Physics",
             chapter: "LAWS OF MOTION",
-            userMessage: "start"
+            subtopic: "Newton's First Law",
+            userMessage: "start",
+            isLecture: true,
+            language: "tamil"
         });
 
         console.log("Consuming stream...");

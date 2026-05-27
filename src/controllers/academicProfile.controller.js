@@ -260,6 +260,13 @@ exports.getAllEnrollments = async (req, res) => {
         res.json({ enrollments });
 
     } catch (error) {
+        const isDbDown = error.message?.includes("Can't reach database") ||
+                         error.message?.includes("connection") ||
+                         error.code === 'P1001' || error.code === 'P1008' || error.code === 'P1017';
+        if (isDbDown) {
+            console.warn('Get all enrollments: DB unreachable — returning empty list.');
+            return res.status(503).json({ enrollments: [], error: 'Database temporarily unavailable.', retryable: true });
+        }
         console.error('Get all enrollments error:', error);
         res.status(500).json({ message: 'Server error', error: error.message });
     }

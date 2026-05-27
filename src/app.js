@@ -69,13 +69,39 @@ app.use('/teach', teachRoutes);
 const voiceRoutes = require('./routes/voice.routes');
 app.use('/api/voice', voiceRoutes);
 
+const indicTtsRoutes = require('./routes/indicTts.routes');
+app.use('/api/tts', indicTtsRoutes);
+
+const contentNodeRoutes = require('./routes/contentNode.routes');
+app.use('/api/content-nodes', contentNodeRoutes);
+
+
 // Serve static files
 const path = require('path');
 app.use('/uploads', express.static(path.join(__dirname, '../public/uploads')));
-app.use('/audio', express.static(path.join(__dirname, '../public/audio')));
+app.use('/audio',   express.static(path.join(__dirname, '../public/audio')));
+// /audio/indic/* is served automatically by the above (recursive static)
 
 app.get('/', (req, res) => {
     res.send('LMS Backend is running');
+});
+
+// 404 Handler
+app.use((req, res) => {
+    res.status(404).json({
+        error: 'Route Not Found',
+        message: `The requested path ${req.path} does not exist on this server.`
+    });
+});
+
+// Global Error Handler
+app.use((err, req, res, next) => {
+    console.error('GLOBAL ERROR:', err);
+    res.status(err.status || 500).json({
+        error: 'Internal Server Error',
+        message: err.message || 'An unexpected error occurred.',
+        stack: process.env.NODE_ENV === 'development' ? err.stack : undefined
+    });
 });
 
 module.exports = app;

@@ -338,17 +338,66 @@ model Enrollment {
   @@map("enrollment")
 }
 
-model LectureCache {
-  id        Int      @id @default(autoincrement())
-  subject   String
-  chapter   String
-  subtopic  String
-  audience  String
-  content   String   @db.Text
-  createdAt DateTime @default(now()) @map("created_at")
 
-  @@unique([subject, chapter, subtopic, audience])
-  @@map("lecture_cache")
+enum ContentNodeType {
+  EXAM
+  BOARD
+  CLASS
+  SUBJECT
+  CHAPTER
+  SUBTOPIC
+}
+
+model ContentNode {
+  id           Int               @id @default(autoincrement())
+  name         String
+  slug         String
+  type         ContentNodeType
+  parentId     Int?              @map("parent_id")
+  metadata     Json?             @default("{}")
+  orderIndex   Int               @default(0) @map("order_index")
+  isActive     Boolean           @default(true) @map("is_active")
+  createdAt    DateTime          @default(now()) @map("created_at")
+  updatedAt    DateTime          @updatedAt @map("updated_at")
+
+  parent       ContentNode?      @relation("NodeHierarchy", fields: [parentId], references: [id])
+  children     ContentNode[]     @relation("NodeHierarchy")
+  lessonCaches LessonCache[]
+  progress     LessonProgress[]
+
+  @@unique([parentId, slug])
+  @@map("content_nodes")
+}
+
+model LessonCache {
+  id             Int         @id @default(autoincrement())
+  contentNodeId  Int         @map("content_node_id")
+  language       String      @default("en")
+  lessonText     String      @db.Text @map("lesson_text")
+  audioUrl       String?     @map("audio_url")
+  visualUrls     Json?       @map("visual_urls")
+  visualKeywords Json?       @map("visual_keywords")
+  status         String      @default("generated")
+  generatedAt    DateTime    @default(now()) @map("generated_at")
+
+  contentNode    ContentNode @relation(fields: [contentNodeId], references: [id], onDelete: Cascade)
+
+  @@unique([contentNodeId, language])
+  @@map("lesson_cache")
+}
+
+model LessonProgress {
+  id            Int         @id @default(autoincrement())
+  userId        Int         @map("user_id")
+  contentNodeId Int         @map("content_node_id")
+  isCompleted   Boolean     @default(false) @map("is_completed")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+
+  contentNode    ContentNode @relation(fields: [contentNodeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, contentNodeId])
+  @@map("lesson_progress")
 }
 
 model VoiceSample {
@@ -361,3 +410,4 @@ model VoiceSample {
 
   @@map("voice_samples")
 }
+

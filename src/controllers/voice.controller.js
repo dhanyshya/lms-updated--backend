@@ -44,17 +44,17 @@ exports.getActiveVoice = async (req, res) => {
  * Synthesizes speech using kokoro-js and built-in voices.
  */
 exports.synthesize = async (req, res) => {
-    const { text, gender, subtopicId } = req.body;
+    const { text, subtopicId, language = 'english' } = req.body;
 
     if (!text || !subtopicId) {
         return res.status(400).json({ success: false, message: 'Text and subtopicId are required.' });
     }
 
     try {
-        // Map gender to kokoro voices - strictly default to female (af_heart)
-        const voice = (gender && gender.toLowerCase() === 'male') ? 'am_adam' : 'af_heart';
+        // Always use af_heart — the premium Kokoro female voice.
+        const voice = 'af_heart';
         
-        const audioUrl = await ttsService.generate(text, voice, subtopicId);
+        const audioUrl = await ttsService.generate(text, voice, subtopicId, language);
         
         res.json({
             success: true,

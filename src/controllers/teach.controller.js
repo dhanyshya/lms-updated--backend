@@ -1,7 +1,6 @@
 /**
  * teach.controller.js
- * Receives subject, chapter, userMessage, history from frontend
- * and returns an AI teaching response via OpenRouter.
+ * Handles AI teaching sessions using the new ContentNode / LessonCache architecture.
  */
 
 require('dotenv').config({ path: require('path').join(__dirname, '../../../ai/.env') });
@@ -11,33 +10,406 @@ const prisma = new PrismaClient();
 const util = require('util');
 const { execFile } = require('child_process');
 const path = require('path');
+const fs = require('fs');
+const axios = require('axios');
 const execFilePromise = util.promisify(execFile);
-
-const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
-const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1';
 
 const { getTeachingResponseStream } = require('../../../ai/services/teach');
 const ttsService = require('../services/tts.service');
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Helpers
+// ─────────────────────────────────────────────────────────────────────────────
+
+function slugify(str) {
+    return (str || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_|_$/g, '')
+        .substring(0, 80);
+}
+
+const INDIC_LANGS = ['tamil', 'ta', 'telugu', 'te', 'malayalam', 'ml', 'kannada', 'kn', 'hindi', 'hi'];
+
+function isIndicLanguage(lang) {
+    return INDIC_LANGS.includes((lang || '').toLowerCase());
+}
+
+function isErrorContent(text) {
+    if (!text) return true;
+    const lower = text.toLowerCase();
+    return lower.includes("api issues") || 
+           lower.includes("failed to respond") || 
+           lower.includes("trouble connecting to my brain") ||
+           lower.includes("i apologize");
+}
+
+const INDIC_TTS_SCRIPT = path.join(__dirname, '../../../ai/services/indic_tts.py');
+const AUDIO_DIR = path.join(__dirname, '../../public/audio/indic');
+
+if (!fs.existsSync(AUDIO_DIR)) {
+    fs.mkdirSync(AUDIO_DIR, { recursive: true });
+}
+
+function getWavDuration(filePath) {
+    const buffer = fs.readFileSync(filePath);
+    const fmtIndex = buffer.indexOf('fmt ');
+    if (fmtIndex === -1) throw new Error('Not a valid WAV file');
+    const byteRate = buffer.readUInt32LE(fmtIndex + 8 + 8);
+    const dataIndex = buffer.indexOf('data');
+    if (dataIndex === -1) throw new Error('No data chunk found in WAV');
+    const dataSize = buffer.readUInt32LE(dataIndex + 4);
+    return dataSize / byteRate;
+}
+
+function getMp3Duration(filePath) {
+    try {
+        const buffer = fs.readFileSync(filePath);
+        let duration = 0;
+        let offset = 0;
+        const length = buffer.length;
+
+        while (offset < length - 4) {
+            if (buffer[offset] === 0xFF && (buffer[offset + 1] & 0xE0) === 0xE0) {
+                const b1 = buffer[offset + 1];
+                const b2 = buffer[offset + 2];
+
+                const version_id = (b1 & 0x18) >> 3; // 3 = v1, 2 = v2, 0 = v2.5
+                const layer = (b1 & 0x06) >> 1;     // 1 = Layer III
+
+                if (layer === 1) {
+                    const bitrate_index = (b2 & 0xF0) >> 4;
+                    const sample_rate_index = (b2 & 0x0C) >> 2;
+                    const padding = (b2 & 0x02) >> 1;
+
+                    let bitrates;
+                    if (version_id === 3) { // MPEG v1
+                        bitrates = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 0];
+                    } else { // MPEG v2 or v2.5
+                        bitrates = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160, 0];
+                    }
+
+                    let sample_rates;
+                    if (version_id === 3) { // MPEG v1
+                        sample_rates = [44100, 48000, 32000, 0];
+                    } else if (version_id === 2) { // MPEG v2
+                        sample_rates = [22050, 24000, 16000, 0];
+                    } else if (version_id === 0) { // MPEG v2.5
+                        sample_rates = [11025, 12000, 8000, 0];
+                    } else {
+                        sample_rates = [0, 0, 0, 0];
+                    }
+
+                    const bitrate = bitrates[bitrate_index] ? bitrates[bitrate_index] * 1000 : 0;
+                    const sample_rate = sample_rates[sample_rate_index] || 0;
+
+                    if (bitrate > 0 && sample_rate > 0) {
+                        let frame_size;
+                        let samples_per_frame;
+                        if (version_id === 3) {
+                            frame_size = Math.floor(144 * bitrate / sample_rate) + padding;
+                            samples_per_frame = 1152;
+                        } else {
+                            frame_size = Math.floor(72 * bitrate / sample_rate) + padding;
+                            samples_per_frame = 576;
+                        }
+
+                        if (frame_size > 0) {
+                            duration += samples_per_frame / sample_rate;
+                            offset += frame_size;
+                            continue;
+                        }
+                    }
+                }
+            }
+            offset++;
+        }
+        return duration || (buffer.length / 4000);
+    } catch (err) {
+        console.error('[Duration] Parser error:', err);
+        return 0;
+    }
+}
+
+function robustParseJSONLine(line) {
+    const trimmed = line.trim();
+    if (!trimmed) return null;
+
+    // Attempt 1: Standard JSON parse
+    try {
+        const parsed = JSON.parse(trimmed);
+        if (parsed && typeof parsed === 'object') {
+            return parsed;
+        }
+    } catch (e) {
+        // Fall through to regex recovery
+    }
+
+    // Attempt 2: Loose/regex-based key-value extraction for resilient recovery
+    let text = "";
+    let keyword = "";
+    let keyPoint = "";
+
+    // Extract text
+    const textMatch = trimmed.match(/"text"\s*:\s*"([^"]+)"/) || trimmed.match(/"text"\s*:\s*([^,}\n]+)/);
+    if (textMatch) {
+        text = textMatch[1].replace(/^"/, '').replace(/"$/, '').trim();
+    } else {
+        const looseTextMatch = trimmed.match(/text\s*:\s*"([^"]+)"/) || trimmed.match(/text\s*:\s*([^,}\n]+)/);
+        if (looseTextMatch) text = looseTextMatch[1].replace(/^"/, '').replace(/"$/, '').trim();
+    }
+
+    // Extract keyword
+    const keywordMatch = trimmed.match(/"keyword"\s*:\s*"([^"]+)"/) || trimmed.match(/"keyword"\s*:\s*([^,}\n]+)/);
+    if (keywordMatch) {
+        keyword = keywordMatch[1].replace(/^"/, '').replace(/"$/, '').trim();
+    } else {
+        const looseKeywordMatch = trimmed.match(/keyword\s*:\s*"([^"]+)"/) || trimmed.match(/keyword\s*:\s*([^,}\n]+)/) || trimmed.match(/"keyword:\s*([^"]+)"/);
+        if (looseKeywordMatch) keyword = looseKeywordMatch[1].replace(/^"/, '').replace(/"$/, '').trim();
+    }
+
+    // Extract keyPoint
+    const keyPointMatch = trimmed.match(/"keyPoint"\s*:\s*"([^"]+)"/) || trimmed.match(/"keyPoint"\s*:\s*([^,}\n]+)/);
+    if (keyPointMatch) {
+        keyPoint = keyPointMatch[1].replace(/^"/, '').replace(/"$/, '').trim();
+    } else {
+        const looseKeyPointMatch = trimmed.match(/keyPoint\s*:\s*"([^"]+)"/) || trimmed.match(/keyPoint\s*:\s*([^,}\n]+)/) || trimmed.match(/"keyPoint:\s*([^"]+)"/);
+        if (looseKeyPointMatch) keyPoint = looseKeyPointMatch[1].replace(/^"/, '').replace(/"$/, '').trim();
+    }
+
+    if (text) {
+        return { text, keyword, keyPoint };
+    }
+    return null;
+}
+
+async function enrichLessonWithAudiosAndTimestamps(segments, subtopic, language) {
+    const isIndic = isIndicLanguage(language);
+    const safeSubtopicId = slugify(subtopic || 'lesson');
+
+    const langMap = {
+        'english': 'en', 'tamil': 'ta', 'telugu': 'te', 
+        'malayalam': 'ml', 'kannada': 'kn', 'hindi': 'hi',
+        'en': 'en', 'ta': 'ta', 'te': 'te', 'ml': 'ml', 'kn': 'kn', 'hi': 'hi'
+    };
+    const langCode = langMap[language.toLowerCase()] || 'en';
+
+    if (!isIndic) {
+        const totalText = segments.map(s => s.text).join(' ');
+        const fullAudioUrl = await ttsService.generate(totalText, 'bf_isabella', `${safeSubtopicId}_full`, 'english');
+        const fullAudioPath = path.join(__dirname, '../../public', fullAudioUrl);
+        let totalDuration = 0;
+        try {
+            totalDuration = getWavDuration(fullAudioPath);
+            console.log(`[Enrich] Calculated full WAV duration: ${totalDuration.toFixed(2)}s`);
+        } catch (err) {
+            console.error('[Enrich] Failed to parse WAV duration:', err);
+            totalDuration = totalText.length / 13;
+        }
+
+        const totalLength = segments.reduce((acc, s) => acc + s.text.length, 0) || 1;
+        let cumulativeTime = 0;
+
+        return segments.map((seg) => {
+            const duration = (seg.text.length / totalLength) * totalDuration;
+            const startTime = cumulativeTime;
+            const endTime = startTime + duration;
+            cumulativeTime = endTime;
+
+            return {
+                text: seg.text,
+                keyword: seg.keyword,
+                keyPoint: seg.keyPoint || '',
+                startTime: parseFloat(startTime.toFixed(3)),
+                endTime: parseFloat(endTime.toFixed(3)),
+                audioUrl: fullAudioUrl
+            };
+        });
+    } else {
+        let cumulativeTime = 0;
+        const enriched = [];
+
+        for (let i = 0; i < segments.length; i++) {
+            const seg = segments[i];
+            const text = seg.text;
+            const chunkId = `${safeSubtopicId}_${i}`;
+            const fileName = `${langCode}_${chunkId}.mp3`;
+            const filePath = path.join(AUDIO_DIR, fileName);
+            const publicUrl = `/audio/indic/${fileName}`;
+
+            let duration = 0;
+            let cached = false;
+            if (fs.existsSync(filePath) && fs.statSync(filePath).size > 1000) {
+                cached = true;
+            } else {
+                duration = await new Promise((resolve) => {
+                    const args = [INDIC_TTS_SCRIPT, '--text', text, '--lang', langCode, '--output', filePath];
+                    execFile('python', args, { timeout: 30000 }, (err, stdout) => {
+                        if (err) {
+                            console.error(`[Enrich] ${language} segment[${i}] generation failed:`, err);
+                            resolve(0);
+                        } else {
+                            try {
+                                const res = JSON.parse(stdout.trim());
+                                if (res.success && res.duration) {
+                                    resolve(res.duration);
+                                } else {
+                                    resolve(0);
+                                }
+                            } catch (e) {
+                                resolve(0);
+                            }
+                        }
+                    });
+                });
+            }
+
+            if (duration <= 0) {
+                if (fs.existsSync(filePath) && fs.statSync(filePath).size > 1000) {
+                    try {
+                        duration = getMp3Duration(filePath);
+                    } catch (err) {
+                        console.error('[Enrich] Failed to parse MP3 duration:', err);
+                        duration = text.length / 7;
+                    }
+                } else {
+                    duration = text.length / 7;
+                }
+            }
+
+            const startTime = cumulativeTime;
+            const endTime = startTime + duration;
+            cumulativeTime = endTime;
+
+            enriched.push({
+                text: seg.text,
+                keyword: seg.keyword,
+                keyPoint: seg.keyPoint || '',
+                startTime: parseFloat(startTime.toFixed(3)),
+                endTime: parseFloat(endTime.toFixed(3)),
+                audioUrl: publicUrl
+            });
+        }
+        return enriched;
+    }
+}
+
+
 /**
- * Proactively warms up the TTS cache for the first few chunks of a lecture.
+ * Fetch a relevant image from Wikipedia/Wikimedia based on a keyword.
  */
-const warmupTTSCache = async (fullText, subtopicName) => {
+async function fetchWikipediaImage(keyword) {
+    if (!keyword || keyword.length < 2) return null;
+    try {
+        const mwUrl = `https://en.wikipedia.org/w/api.php?action=query&prop=pageimages&titles=${encodeURIComponent(keyword)}&format=json&pithumbsize=800&origin=*`;
+        const res = await axios.get(mwUrl);
+        const pages = res.data.query?.pages;
+        if (pages) {
+            const pageId = Object.keys(pages)[0];
+            if (pageId !== "-1" && pages[pageId].thumbnail?.source) {
+                return pages[pageId].thumbnail.source;
+            }
+        }
+        return `https://images.unsplash.com/photo-1532094349884-543bc11b234d?auto=format&fit=crop&q=80&w=800`;
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * Extract keywords from JSONL lesson content and fetch their images.
+ */
+async function generateVisualAids(fullContent) {
+    const lines = fullContent.split('\n');
+    const visualData = { keywords: [], urls: [] };
+    const processedKeywords = new Set();
+
+    for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        try {
+            const json = JSON.parse(trimmed);
+            const keyword = json.keyword;
+            if (keyword && !processedKeywords.has(keyword)) {
+                processedKeywords.add(keyword);
+                const url = await fetchWikipediaImage(keyword);
+                visualData.keywords.push(keyword);
+                visualData.urls.push(url || '');
+            }
+        } catch {
+            // Skip invalid lines
+        }
+    }
+    return visualData;
+}
+
+/**
+ * Resolve or create the ContentNode leaf for the given subject/chapter/subtopic.
+ * Returns the node's id.
+ */
+async function resolveContentNode({ subject, chapter, subtopic }) {
+    const subjectSlug  = slugify(subject);
+    const chapterSlug  = slugify(chapter);
+    const subtopicSlug = subtopic ? slugify(subtopic) : null;
+
+    // SUBJECT (root)
+    let subjectNode = await prisma.contentNode.findFirst({
+        where: { slug: subjectSlug, parentId: null },
+    });
+    if (!subjectNode) {
+        subjectNode = await prisma.contentNode.create({
+            data: { name: subject, slug: subjectSlug, type: 'SUBJECT', parentId: null, isActive: true },
+        });
+    }
+
+    // CHAPTER
+    let chapterNode = await prisma.contentNode.findFirst({
+        where: { slug: chapterSlug, parentId: subjectNode.id },
+    });
+    if (!chapterNode) {
+        chapterNode = await prisma.contentNode.create({
+            data: { name: chapter, slug: chapterSlug, type: 'CHAPTER', parentId: subjectNode.id, isActive: true },
+        });
+    }
+
+    // SUBTOPIC (optional)
+    if (subtopic && subtopicSlug && subtopic.toLowerCase() !== chapter.toLowerCase()) {
+        let subtopicNode = await prisma.contentNode.findFirst({
+            where: { slug: subtopicSlug, parentId: chapterNode.id },
+        });
+        if (!subtopicNode) {
+            subtopicNode = await prisma.contentNode.create({
+                data: { name: subtopic, slug: subtopicSlug, type: 'SUBTOPIC', parentId: chapterNode.id, isActive: true },
+            });
+        }
+        return subtopicNode.id;
+    }
+
+    return chapterNode.id;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// TTS Warmup
+// ─────────────────────────────────────────────────────────────────────────────
+
+const warmupTTSCache = async (fullText, subtopicName, language = 'english') => {
     try {
         const safeId = (subtopicName || "lecture").replace(/[^a-z0-9]/gi, '_').toLowerCase();
-        // We use 'af_heart' as the default warmup voice
-        const voice = 'af_heart'; 
-        
-        // Split similarly to frontend
-        const chunks = fullText.split(/\n\s*\n/).filter(val => val.trim().length > 0).slice(0, 3);
-        
+        const voice = 'bf_isabella';
+
+        const chunks = fullText.split('\n').filter(val => val.trim().length > 0);
+
         for (let i = 0; i < chunks.length; i++) {
-            const cleanText = chunks[i].replace(/[#*_~`]/g, '').trim();
-            if (cleanText) {
-                // Trigger generation in background (don't await)
-                ttsService.generate(cleanText, voice, `${safeId}_${i}`).catch(e => {
-                    // Silent catch for background failures
-                });
+            try {
+                const json = JSON.parse(chunks[i]);
+                if (json.text) {
+                    await ttsService.generate(json.text, voice, `${safeId}_${i}`, language);
+                }
+            } catch {
+                const cleanText = chunks[i].replace(/[#*_~`]/g, '').trim();
+                if (cleanText) {
+                    await ttsService.generate(cleanText, voice, `${safeId}_${i}`, language);
+                }
             }
         }
     } catch (err) {
@@ -45,96 +417,160 @@ const warmupTTSCache = async (fullText, subtopicName) => {
     }
 };
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Main teach handler
+// ─────────────────────────────────────────────────────────────────────────────
+
 const teach = async (req, res) => {
     try {
-        const { subject, chapter, subtopic, userMessage, syllabusId, history = [], audience } = req.body;
+        const {
+            subject, chapter, subtopic, userMessage,
+            syllabusId, history = [], audience, language = 'english',
+            contentNodeId: explicitNodeId
+        } = req.body;
 
         if (!subject || !chapter || !userMessage) {
             return res.status(400).json({ error: 'subject, chapter, and userMessage are required.' });
         }
 
         const isLecture = userMessage.toLowerCase().trim() === 'start' && history.length === 0;
+        
+        const langMap = {
+            'english': 'en', 'tamil': 'ta', 'telugu': 'te', 
+            'malayalam': 'ml', 'kannada': 'kn', 'hindi': 'hi',
+            'en': 'en', 'ta': 'ta', 'te': 'te', 'ml': 'ml', 'kn': 'kn', 'hi': 'hi'
+        };
+        const langCode = langMap[language.toLowerCase()] || 'en';
 
-        // 1. Check Cache for Lectures
+        // ── 1. Cache Check (DB is best-effort — outage → graceful cache miss) ──
         if (isLecture) {
-            const cached = await prisma.lectureCache.findUnique({
-                where: {
-                    subject_chapter_subtopic_audience: {
-                        subject,
-                        chapter,
-                        subtopic: subtopic || "",
-                        audience: audience || ""
-                    }
-                }
-            });
+            try {
+                const nodeId = explicitNodeId ?? await resolveContentNode({ subject, chapter, subtopic });
+                console.log(`[Cache] Looking up nodeId=${nodeId} lang=${langCode}`);
 
-            if (cached) {
-                // console.log(`Serving cached lecture for: ${subtopic || chapter}`);
-                res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-                res.setHeader('Transfer-Encoding', 'chunked');
-                res.write(cached.content);
-                res.end();
-                // Start background TTS warmup for cached content
-                warmupTTSCache(cached.content, subtopic || chapter);
-                return;
-            }
-        }
-
-        let embeddedContext = null;
-
-        // Only query S3 embeddings for the main lecture — skipped for chat doubts to avoid latency
-        if (isLecture && syllabusId) {
-            let syllabus = await prisma.examSyllabus.findUnique({
-                where: { id: parseInt(syllabusId) },
-                select: { embedded: true }
-            });
-
-            if (!syllabus) {
-                syllabus = await prisma.subjectSyllabus.findUnique({
-                    where: { id: parseInt(syllabusId) },
-                    select: { embedded: true }
+                const cached = await prisma.lessonCache.findUnique({
+                    where: { contentNodeId_language: { contentNodeId: nodeId, language: langCode } },
                 });
-            }
 
-            if (syllabus && syllabus.embedded) {
-                const focusTopic = subtopic || chapter;
-                console.log(`Querying S3 embeddings for syllabusId ${syllabusId} with query: "${focusTopic}"`);
-                try {
-                    const scriptPath = path.join(__dirname, '../../query_embeddings.py');
-                    const { stdout, stderr } = await execFilePromise('py', ['-3', scriptPath, '--s3_url', syllabus.embedded, '--query', focusTopic], {
-                        env: { ...process.env, PYTHONIOENCODING: 'utf-8' }
-                    });
+                if (cached) {
+                    console.log(`[Cache] HIT ✔ (id=${cached.id}, ${cached.lessonText.length} chars)`);
 
-                    if (stderr) console.warn('Python script stderr:', stderr);
+                    // Check if cached lesson is already enriched
+                    let isEnriched = false;
+                    try {
+                        const firstLine = cached.lessonText.split('\n')[0].trim();
+                        if (firstLine) {
+                            const parsed = JSON.parse(firstLine);
+                            if (parsed.startTime !== undefined && parsed.audioUrl !== undefined) {
+                                isEnriched = true;
+                            }
+                        }
+                    } catch (e) {}
 
-                    const result = JSON.parse(stdout.trim().split('\n').pop());
-                    if (result.success && result.results && result.results.length > 0) {
-                        embeddedContext = result.results.join('\n\n---\n\n');
+                    if (!isEnriched) {
+                        console.log(`[Cache] Found legacy non-enriched cache. Enriching now...`);
+                        const lines = cached.lessonText.split('\n');
+                        const segments = [];
+                        for (const line of lines) {
+                            const trimmed = line.trim();
+                            if (!trimmed) continue;
+                            try {
+                                const parsed = robustParseJSONLine(trimmed);
+                                if (parsed && parsed.text) segments.push(parsed);
+                            } catch (e) {}
+                        }
+                        if (segments.length > 0) {
+                            try {
+                                const enriched = await enrichLessonWithAudiosAndTimestamps(segments, subtopic || chapter, language);
+                                const enrichedContent = enriched.map(s => JSON.stringify(s)).join('\n');
+                                
+                                await prisma.lessonCache.update({
+                                    where: { id: cached.id },
+                                    data: { lessonText: enrichedContent }
+                                });
+                                cached.lessonText = enrichedContent;
+                                console.log(`[Cache] Legacy cache successfully enriched and updated.`);
+                            } catch (err) {
+                                console.error(`[Cache] Failed to enrich legacy cache:`, err);
+                            }
+                        }
                     }
-                } catch (err) {
-                    console.error('Error executing query_embeddings.py:', err);
+
+                    // Back-fill visuals if missing (non-blocking)
+                    if (!cached.visualKeywords || !cached.visualUrls) {
+                        generateVisualAids(cached.lessonText).then(async (visuals) => {
+                            await prisma.lessonCache.update({
+                                where: { id: cached.id },
+                                data: { visualKeywords: visuals.keywords, visualUrls: visuals.urls },
+                            });
+                        }).catch(() => {}); // ignore DB errors here
+                    }
+
+                    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+                    return res.json({
+                        content:        cached.lessonText,
+                        visualKeywords: cached.visualKeywords || [],
+                        visualUrls:     cached.visualUrls     || [],
+                        contentNodeId:  nodeId,
+                    });
                 }
+
+                console.log(`[Cache] MISS ✖ Generating from AI…`);
+            } catch (dbErr) {
+                // DB is unreachable (e.g. Neon sleeping) — treat as cache miss and stream from AI
+                console.warn(`[Cache] DB unavailable — skipping cache lookup and streaming from AI. Reason: ${dbErr.message}`);
             }
         }
 
-        // Set headers for streaming
+        // ── 2. S3 Embedding Lookup (best-effort — DB failure → skip context) ──
+        let embeddedContext = null;
+        if (isLecture && syllabusId) {
+            try {
+                let syllabus = await prisma.examSyllabus.findUnique({
+                    where: { id: parseInt(syllabusId) },
+                    select: { embedded: true },
+                });
+                if (!syllabus) {
+                    syllabus = await prisma.subjectSyllabus.findUnique({
+                        where: { id: parseInt(syllabusId) },
+                        select: { embedded: true },
+                    });
+                }
+                if (syllabus?.embedded) {
+                    const focusTopic = subtopic || chapter;
+                    try {
+                        const scriptPath = path.join(__dirname, '../../query_embeddings.py');
+                        const { stdout, stderr } = await execFilePromise(
+                            'py', ['-3', scriptPath, '--s3_url', syllabus.embedded, '--query', focusTopic],
+                            { env: { ...process.env, PYTHONIOENCODING: 'utf-8' } }
+                        );
+                        if (stderr) console.warn('Python stderr:', stderr);
+                        const result = JSON.parse(stdout.trim().split('\n').pop());
+                        if (result.success && result.results?.length > 0) {
+                            embeddedContext = result.results.join('\n\n---\n\n');
+                        }
+                    } catch (err) {
+                        console.error('Error executing query_embeddings.py:', err);
+                    }
+                }
+            } catch (dbErr) {
+                console.warn(`[Embeddings] DB unavailable — skipping syllabus context. Reason: ${dbErr.message}`);
+            }
+        }
+
+        // ── 3. Stream AI Response ──────────────────────────────────────────
         res.setHeader('Content-Type', 'text/plain; charset=utf-8');
         res.setHeader('Transfer-Encoding', 'chunked');
 
-        // Formulate the strict user message, ensuring the model knows to ONLY focus on the subtopic
         let finalUserMessage = userMessage;
         if (isLecture && embeddedContext) {
             finalUserMessage = `${userMessage}\n\n[CONTEXT FROM SYLLABUS]:\n${embeddedContext}\n\nIMPORTANT RESTRICTION: The syllabus context above is ONLY for your background knowledge. DO NOT read it out loud. DO NOT list or mention the other topics from the syllabus. ONLY teach about "**${subtopic || chapter}**". Start teaching immediately without reading the syllabus.`;
         }
 
         const stream = getTeachingResponseStream({
-            subject,
-            chapter,
-            subtopic,
-            isLecture,
+            subject, chapter, subtopic, isLecture,
             userMessage: finalUserMessage,
-            history,
-            audience
+            history, audience, language,
         });
 
         let fullContent = "";
@@ -142,36 +578,127 @@ const teach = async (req, res) => {
             res.write(chunk);
             if (isLecture) fullContent += chunk;
         }
-
         res.end();
 
-        // 2. Save to Cache if it was a new lecture
-        if (isLecture && fullContent.trim()) {
+        if (isLecture) {
+            console.log('--- Tamil Debug: Lesson Generation ---');
+            console.log('Tamil lesson length:', fullContent?.length);
+            console.log('Tamil lesson text (first 200 chars):', fullContent?.slice(0, 200));
+            if (!fullContent || fullContent.trim().length < 50) {
+                console.error('Tamil generation failed - text too short or empty');
+            }
+        }
+
+        // ── 4. Save to Cache (best-effort — DB failure just means no cache) ──
+        const isErrorResponse = isErrorContent(fullContent);
+
+        if (isLecture && fullContent.trim() && !isErrorResponse) {
             try {
-                await prisma.lectureCache.upsert({
-                    where: {
-                        subject_chapter_subtopic_audience: {
-                            subject,
-                            chapter,
-                            subtopic: subtopic || "",
-                            audience: audience || ""
-                        }
-                    },
-                    update: { content: fullContent },
-                    create: {
-                        subject,
-                        chapter,
-                        subtopic: subtopic || "",
-                        audience: audience || "",
-                        content: fullContent
-                    }
-                });
+                const nodeId = explicitNodeId ?? await resolveContentNode({ subject, chapter, subtopic });
                 
-                // Start background TTS warmup for newly generated content
-                warmupTTSCache(fullContent, subtopic || chapter);
-                // console.log(`Cached new lecture for: ${subtopic || chapter}`);
+                // Parse segments and enrich before saving
+                const lines = fullContent.split('\n');
+                const segments = [];
+                for (const line of lines) {
+                    const trimmed = line.trim();
+                    if (!trimmed) continue;
+                    try {
+                        const parsed = robustParseJSONLine(trimmed);
+                        if (parsed && parsed.text) segments.push(parsed);
+                    } catch (e) {}
+                }
+                
+                let enrichedContent = fullContent;
+                if (segments.length > 0) {
+                    try {
+                        const enriched = await enrichLessonWithAudiosAndTimestamps(segments, subtopic || chapter, language);
+                        enrichedContent = enriched.map(s => JSON.stringify(s)).join('\n');
+                    } catch (err) {
+                        console.error('[Cache] Enrichment failed for new stream:', err);
+                    }
+                }
+
+                const visuals = await generateVisualAids(enrichedContent);
+
+                await prisma.lessonCache.upsert({
+                    where: { contentNodeId_language: { contentNodeId: nodeId, language: langCode } },
+                    update: {
+                        lessonText:     enrichedContent,
+                        visualKeywords: visuals.keywords,
+                        visualUrls:     visuals.urls,
+                        status:         'generated',
+                    },
+                    create: {
+                        contentNodeId:  nodeId,
+                        language:       langCode,
+                        lessonText:     enrichedContent,
+                        visualKeywords: visuals.keywords,
+                        visualUrls:     visuals.urls,
+                        status:         'generated',
+                    },
+                });
+                console.log(`[Cache] Saved lesson for nodeId=${nodeId} lang=${langCode}`);
+
+                // Asynchronously generate the alternative language (non-blocking) with full enrichment
+                const backgroundLanguage = language === 'tamil' ? 'english' : 'tamil';
+                const bgLangCode = langMap[backgroundLanguage.toLowerCase()] || 'en';
+
+                prisma.lessonCache.findFirst({
+                    where: { contentNodeId: nodeId, language: bgLangCode }
+                }).then(bgCached => {
+                    if (!bgCached) {
+                        console.log(`[Cache Warmup] Starting generation for nodeId=${nodeId} lang=${bgLangCode}`);
+                        (async () => {
+                            try {
+                                const bgStream = getTeachingResponseStream({
+                                    subject, chapter, subtopic, isLecture,
+                                    userMessage: finalUserMessage,
+                                    history, audience, language: backgroundLanguage,
+                                });
+                                let bgContent = "";
+                                for await (const chunk of bgStream) {
+                                    bgContent += chunk;
+                                }
+                                if (bgContent.trim() && !isErrorContent(bgContent)) {
+                                    // Parse and enrich before saving (same as primary language path)
+                                    const bgLines = bgContent.split('\n');
+                                    const bgSegments = [];
+                                    for (const line of bgLines) {
+                                        const trimmed = line.trim();
+                                        if (!trimmed) continue;
+                                         try {
+                                             const parsed = robustParseJSONLine(trimmed);
+                                             if (parsed && parsed.text) bgSegments.push(parsed);
+                                         } catch (e) {}
+                                    }
+                                    let bgEnrichedContent = bgContent;
+                                    if (bgSegments.length > 0) {
+                                        try {
+                                            const bgEnriched = await enrichLessonWithAudiosAndTimestamps(bgSegments, subtopic || chapter, backgroundLanguage);
+                                            bgEnrichedContent = bgEnriched.map(s => JSON.stringify(s)).join('\n');
+                                            console.log(`[Cache Warmup] Enriched ${bgSegments.length} segments for lang=${bgLangCode}`);
+                                        } catch (enrichErr) {
+                                            console.error(`[Cache Warmup] Enrichment failed for lang=${bgLangCode}:`, enrichErr.message);
+                                        }
+                                    }
+                                    const bgVisuals = await generateVisualAids(bgEnrichedContent);
+                                    await prisma.lessonCache.upsert({
+                                        where: { contentNodeId_language: { contentNodeId: nodeId, language: bgLangCode } },
+                                        update: { lessonText: bgEnrichedContent, visualKeywords: bgVisuals.keywords, visualUrls: bgVisuals.urls, status: 'generated' },
+                                        create: { contentNodeId: nodeId, language: bgLangCode, lessonText: bgEnrichedContent, visualKeywords: bgVisuals.keywords, visualUrls: bgVisuals.urls, status: 'generated' }
+                                    });
+                                    console.log(`[Cache Warmup] Saved enriched alt-lang lesson for nodeId=${nodeId} lang=${bgLangCode}`);
+                                }
+                            } catch (bgErr) {
+                                console.error(`[Cache Warmup] Background generation failed for lang=${bgLangCode}:`, bgErr);
+                            }
+                        })();
+                    }
+                }).catch(err => console.warn('[Cache Warmup] DB unavailable:', err.message));
+
             } catch (cacheErr) {
-                console.warn("Failed to save to LectureCache:", cacheErr.message);
+                // DB is unreachable after streaming — lesson was served successfully, just not cached
+                console.warn(`[Cache] DB unavailable — lesson streamed but not saved to cache. Reason: ${cacheErr.message}`);
             }
         }
 
@@ -184,63 +711,102 @@ const teach = async (req, res) => {
     }
 };
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Pre-generation handler
+// ─────────────────────────────────────────────────────────────────────────────
+
 const preGenerate = async (req, res) => {
     try {
-        const { subject, chapter, subtopics, syllabusId, audience } = req.body;
+        const { subject, chapter, subtopics, syllabusId, audience, language = 'english' } = req.body;
 
         if (!subject || !chapter || !subtopics || !Array.isArray(subtopics)) {
             return res.status(400).json({ error: 'subject, chapter, and subtopics (array) are required.' });
         }
 
-        // console.log(`Pre-generating ${subtopics.length} subtopics for ${chapter}...`);
+        const languages = ['english', 'tamil', 'telugu', 'malayalam', 'kannada', 'hindi'];
+        const langMap = {
+            'english': 'en', 'tamil': 'ta', 'telugu': 'te', 
+            'malayalam': 'ml', 'kannada': 'kn', 'hindi': 'hi'
+        };
 
-        // Run generations sequentially (or in small batches) to avoid rate limits/overload
         for (const sub of subtopics) {
             const subtopicName = typeof sub === 'string' ? sub : sub.name;
-            
-            // Skip if already cached
-            const cached = await prisma.lectureCache.findUnique({
-                where: {
-                    subject_chapter_subtopic_audience: {
-                        subject,
-                        chapter,
-                        subtopic: subtopicName || "",
-                        audience: audience || ""
-                    }
-                }
-            });
+            const nodeId = await resolveContentNode({ subject, chapter, subtopic: subtopicName });
 
-            if (cached) continue;
+            for (const lang of languages) {
+                const langCode = langMap[lang] || 'en';
 
-            // console.log(`  -> Generating: ${subtopicName}`);
-            
-            // We reuse the logic but don't need S3 embeddings here if we just want a basic generation,
-            // or we could implement the full logic. For now, let's keep it simple.
-            const stream = getTeachingResponseStream({
-                subject,
-                chapter,
-                subtopic: subtopicName,
-                isLecture: true,
-                userMessage: "start",
-                history: [],
-                audience
-            });
-
-            let fullContent = "";
-            for await (const chunk of stream) {
-                fullContent += chunk;
-            }
-
-            if (fullContent.trim()) {
-                await prisma.lectureCache.create({
-                    data: {
-                        subject,
-                        chapter,
-                        subtopic: subtopicName || "",
-                        audience: audience || "",
-                        content: fullContent
-                    }
+                // Skip if already cached
+                const cached = await prisma.lessonCache.findUnique({
+                    where: { contentNodeId_language: { contentNodeId: nodeId, language: langCode } },
                 });
+                if (cached && cached.lessonText && cached.lessonText.trim().length > 100) {
+                    // console.log(`[Pre-Gen] Skipping ${subtopicName} (${langCode}) - already cached.`);
+                    continue;
+                }
+
+                console.log(`[Pre-Gen] Generating ${subtopicName} (${langCode})...`);
+                const stream = getTeachingResponseStream({
+                    subject, chapter,
+                    subtopic: subtopicName,
+                    isLecture: true,
+                    userMessage: "start",
+                    history: [],
+                    audience, language: lang,
+                });
+
+                let fullContent = "";
+                try {
+                    for await (const chunk of stream) {
+                        fullContent += chunk;
+                    }
+
+                    if (fullContent.trim() && !isErrorContent(fullContent)) {
+                        const lines = fullContent.split('\n');
+                        const segments = [];
+                        for (const line of lines) {
+                            const trimmed = line.trim();
+                            if (!trimmed) continue;
+                            try {
+                                const parsed = robustParseJSONLine(trimmed);
+                                if (parsed && parsed.text) segments.push(parsed);
+                            } catch (e) {}
+                        }
+
+                        let enrichedContent = fullContent;
+                        if (segments.length > 0) {
+                            try {
+                                const enriched = await enrichLessonWithAudiosAndTimestamps(segments, subtopicName, lang);
+                                enrichedContent = enriched.map(s => JSON.stringify(s)).join('\n');
+                            } catch (enrichErr) {
+                                console.error(`[Pre-Gen] Enrichment failed for ${subtopicName} (${langCode}):`, enrichErr.message);
+                            }
+                        }
+
+                        const visuals = await generateVisualAids(enrichedContent);
+                        await prisma.lessonCache.upsert({
+                            where: { contentNodeId_language: { contentNodeId: nodeId, language: langCode } },
+                            update: {
+                                lessonText:     enrichedContent,
+                                visualKeywords: visuals.keywords,
+                                visualUrls:     visuals.urls,
+                                status:         'generated',
+                                generatedAt:    new Date(),
+                            },
+                            create: {
+                                contentNodeId:  nodeId,
+                                language:       langCode,
+                                lessonText:     enrichedContent,
+                                visualKeywords: visuals.keywords,
+                                visualUrls:     visuals.urls,
+                                status:         'generated',
+                            },
+                        });
+                        console.log(`[Pre-Gen] Saved ${subtopicName} (${langCode}).`);
+                    }
+                } catch (err) {
+                    console.error(`[Pre-Gen] Failed for ${subtopicName} (${langCode}):`, err.message);
+                }
             }
         }
 
