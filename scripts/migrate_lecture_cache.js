@@ -11,7 +11,7 @@
  *   node scripts/migrate_lecture_cache.js
  */
 
-require('dotenv').config({ path: require('path').join(__dirname, '../../ai/.env') });
+require('dotenv').config({ path: require('path').join(__dirname, '../../lms-ai/.env') });
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 

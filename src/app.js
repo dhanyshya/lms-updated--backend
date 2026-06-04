@@ -66,6 +66,9 @@ app.use('/embeddings', embeddingRoutes);
 const teachRoutes = require('./routes/teach.routes');
 app.use('/teach', teachRoutes);
 
+const { getKeypointsOnly } = require('./controllers/teach.controller');
+app.post('/api/teach/keypoints', getKeypointsOnly);
+
 const voiceRoutes = require('./routes/voice.routes');
 app.use('/api/voice', voiceRoutes);
 

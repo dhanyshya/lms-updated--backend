@@ -1,6 +1,6 @@
 require('ts-node/register');
-require('dotenv').config({ path: 'c:/Users/SMILE/OneDrive/Desktop/lms1/ai/.env' });
-const { getTeachingResponseStream } = require('../ai/services/teach');
+require('dotenv').config({ path: require('path').join(__dirname, '../lms-ai/.env') });
+const { getTeachingResponseStream } = require('../lms-ai/services/teach');
 
 async function test() {
     try {

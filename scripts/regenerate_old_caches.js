@@ -11,7 +11,7 @@
  * --dry-run  prints which rows need regeneration without calling the AI.
  */
 
-require('dotenv').config({ path: require('path').join(__dirname, '../../ai/.env') });
+require('dotenv').config({ path: require('path').join(__dirname, '../../lms-ai/.env') });
 const { PrismaClient } = require('@prisma/client');
 const { execFile } = require('child_process');
 const util = require('util');

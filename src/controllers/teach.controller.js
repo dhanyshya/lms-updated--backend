@@ -3,7 +3,7 @@
  * Handles AI teaching sessions using the new ContentNode / LessonCache architecture.
  */
 
-require('dotenv').config({ path: require('path').join(__dirname, '../../../ai/.env') });
+require('dotenv').config({ path: require('path').join(__dirname, '../../../lms-ai/.env') });
 
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
@@ -14,7 +14,7 @@ const fs = require('fs');
 const axios = require('axios');
 const execFilePromise = util.promisify(execFile);
 
-const { getTeachingResponseStream } = require('../../../ai/services/teach');
+const { getTeachingResponseStream, generateKeypointsOnly, isApologyText } = require('../../../lms-ai/services/teach');
 const ttsService = require('../services/tts.service');
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -44,7 +44,7 @@ function isErrorContent(text) {
            lower.includes("i apologize");
 }
 
-const INDIC_TTS_SCRIPT = path.join(__dirname, '../../../ai/services/indic_tts.py');
+const INDIC_TTS_SCRIPT = path.join(__dirname, '../../../lms-ai/services/indic_tts.py');
 const AUDIO_DIR = path.join(__dirname, '../../public/audio/indic');
 
 if (!fs.existsSync(AUDIO_DIR)) {
@@ -295,31 +295,129 @@ async function enrichLessonWithAudiosAndTimestamps(segments, subtopic, language)
 }
 
 
+const REJECT_URL_TERMS = [
+    'page','text','written','handwritten','manuscript',
+    'document','paper','article','journal','publication',
+    'printed','scan','scanned','book','chapter','paragraph',
+    'table','chart','graph','formula','equation','notes',
+    'blackboard','whiteboard','chalkboard','handout',
+    'worksheet','exercise','problem','question','answer',
+    'thumb/220','thumb/200','thumb/180','thumb/160',
+    '.pdf', 'Page_', 'Page-', 'Seite_', 'folio', 'recto', 'verso'
+];
+
+function isRejectedUrl(url) {
+    if (!url) return true;
+    const lower = url.toLowerCase();
+    for (const term of REJECT_URL_TERMS) {
+        if (lower.includes(term.toLowerCase())) return true;
+    }
+    return false;
+}
+
+function isRejectedCategory(categories) {
+    if (!categories) return false;
+    const lower = categories.toLowerCase();
+    const rejectTerms = ['diagrams of text','book pages','scanned pages','manuscripts','written documents'];
+    for (const term of rejectTerms) {
+        if (lower.includes(term)) return true;
+    }
+    return false;
+}
+
+function getPollinationsFallback(keyword, subject) {
+    const safeKeyword = encodeURIComponent(keyword);
+    const sub = (subject || '').toLowerCase();
+    let prompt = '';
+    
+    if (sub.includes('physics')) {
+        prompt = `${safeKeyword}+physics+diagram+scientific+illustration+colorful+labeled+arrows+white+background+no+text+no+equations+no+formulas+no+people`;
+    } else if (sub.includes('bio')) {
+        prompt = `${safeKeyword}+biology+diagram+scientific+illustration+colorful+labeled+cell+structure+white+background+no+text+no+written+words+no+people`;
+    } else if (sub.includes('chem')) {
+        prompt = `${safeKeyword}+chemistry+diagram+molecular+structure+scientific+illustration+colorful+white+background+no+text+no+equations+no+people`;
+    } else {
+        prompt = `${safeKeyword}+${sub}+diagram+scientific+illustration+colorful+white+background+no+text+no+written+words+no+people`;
+    }
+    return `https://image.pollinations.ai/prompt/${prompt}&model=flux&width=800&height=600&nologo=true`;
+}
+
 /**
  * Fetch a relevant image from Wikipedia/Wikimedia based on a keyword.
  */
-async function fetchWikipediaImage(keyword) {
-    if (!keyword || keyword.length < 2) return null;
-    try {
-        const mwUrl = `https://en.wikipedia.org/w/api.php?action=query&prop=pageimages&titles=${encodeURIComponent(keyword)}&format=json&pithumbsize=800&origin=*`;
-        const res = await axios.get(mwUrl);
-        const pages = res.data.query?.pages;
-        if (pages) {
-            const pageId = Object.keys(pages)[0];
-            if (pageId !== "-1" && pages[pageId].thumbnail?.source) {
-                return pages[pageId].thumbnail.source;
+async function fetchWikipediaImage(keyword, subject) {
+    if (!keyword || keyword.length < 2) return getPollinationsFallback(keyword, subject);
+    
+    const searches = [
+        `${keyword} diagram`,
+        `${keyword} ${subject || ''} diagram`.trim(),
+        `${keyword} illustration`,
+        `${keyword} ${subject || ''} chart`.trim()
+    ];
+
+    for (const searchTitle of searches) {
+        try {
+            // Step 1: Search for matching pages
+            const searchUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(searchTitle)}&utf8=&format=json&origin=*`;
+            const searchRes = await axios.get(searchUrl);
+            const searchResults = searchRes.data?.query?.search;
+            
+            if (!searchResults || searchResults.length === 0) continue;
+
+            const pageTitle = searchResults[0].title;
+
+            // Step 2: Get imageinfo for the page
+            const mwUrl = `https://en.wikipedia.org/w/api.php?action=query&prop=pageimages|images&titles=${encodeURIComponent(pageTitle)}&format=json&pithumbsize=800&origin=*`;
+            const res = await axios.get(mwUrl);
+            const pages = res.data?.query?.pages;
+            
+            if (pages) {
+                const pageId = Object.keys(pages)[0];
+                const pageData = pages[pageId];
+                
+                if (pageId !== "-1" && pageData.thumbnail?.source) {
+                    const imgUrl = pageData.thumbnail.source;
+                    const width = pageData.thumbnail.width;
+                    const height = pageData.thumbnail.height;
+
+                    if (isRejectedUrl(imgUrl)) continue;
+                    
+                    if (width < 300 || height < 200) continue;
+                    
+                    const ratio = width / height;
+                    if (ratio < 0.8) continue; // Reject portrait images
+
+                    // Check extmetadata to ensure it's not a scanned page
+                    const imgTitle = pageData.pageimage ? `File:${pageData.pageimage}` : null;
+                    if (imgTitle) {
+                        const metaUrl = `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(imgTitle)}&prop=imageinfo&iiprop=extmetadata&format=json&origin=*`;
+                        const metaRes = await axios.get(metaUrl);
+                        const metaPages = metaRes.data?.query?.pages;
+                        if (metaPages) {
+                            const metaPageId = Object.keys(metaPages)[0];
+                            const extMeta = metaPages[metaPageId]?.imageinfo?.[0]?.extmetadata;
+                            if (extMeta && extMeta.Categories && isRejectedCategory(extMeta.Categories.value)) {
+                                continue; // Reject based on category
+                            }
+                        }
+                    }
+
+                    return imgUrl;
+                }
             }
+        } catch (err) {
+            console.error(`[Wiki] Error fetching image for ${searchTitle}:`, err.message);
         }
-        return `https://images.unsplash.com/photo-1532094349884-543bc11b234d?auto=format&fit=crop&q=80&w=800`;
-    } catch {
-        return null;
     }
+    
+    // Fallback to Pollinations if all Wikipedia attempts fail
+    return getPollinationsFallback(keyword, subject);
 }
 
 /**
  * Extract keywords from JSONL lesson content and fetch their images.
  */
-async function generateVisualAids(fullContent) {
+async function generateVisualAids(fullContent, subject) {
     const lines = fullContent.split('\n');
     const visualData = { keywords: [], urls: [] };
     const processedKeywords = new Set();
@@ -332,7 +430,7 @@ async function generateVisualAids(fullContent) {
             const keyword = json.keyword;
             if (keyword && !processedKeywords.has(keyword)) {
                 processedKeywords.add(keyword);
-                const url = await fetchWikipediaImage(keyword);
+                const url = await fetchWikipediaImage(keyword, subject);
                 visualData.keywords.push(keyword);
                 visualData.urls.push(url || '');
             }
@@ -421,6 +519,23 @@ const warmupTTSCache = async (fullText, subtopicName, language = 'english') => {
 // Main teach handler
 // ─────────────────────────────────────────────────────────────────────────────
 
+async function getOrGenerateVisuals(content, subject, nodeId, langCode) {
+    if (langCode !== 'en') {
+        try {
+            const enCache = await prisma.lessonCache.findUnique({
+                where: { contentNodeId_language: { contentNodeId: nodeId, language: 'en' } }
+            });
+            if (enCache && enCache.visualUrls && enCache.visualUrls.length > 0) {
+                console.log(`[Cache] Reusing English visuals for lang=${langCode}`);
+                return { keywords: enCache.visualKeywords, urls: enCache.visualUrls };
+            }
+        } catch (e) {
+            console.warn(`[Cache] Failed to lookup English visuals for reuse: ${e.message}`);
+        }
+    }
+    return await generateVisualAids(content, subject);
+}
+
 const teach = async (req, res) => {
     try {
         const {
@@ -442,7 +557,10 @@ const teach = async (req, res) => {
         };
         const langCode = langMap[language.toLowerCase()] || 'en';
 
+
         // ── 1. Cache Check (DB is best-effort — outage → graceful cache miss) ──
+        // All languages (including Tamil) are handled by the general cache block below
+        // which includes proper enrichment (audioUrl, startTime, endTime) needed for teaching.
         if (isLecture) {
             try {
                 const nodeId = explicitNodeId ?? await resolveContentNode({ subject, chapter, subtopic });
@@ -498,7 +616,7 @@ const teach = async (req, res) => {
 
                     // Back-fill visuals if missing (non-blocking)
                     if (!cached.visualKeywords || !cached.visualUrls) {
-                        generateVisualAids(cached.lessonText).then(async (visuals) => {
+                        getOrGenerateVisuals(cached.lessonText, subject, nodeId, langCode).then(async (visuals) => {
                             await prisma.lessonCache.update({
                                 where: { id: cached.id },
                                 data: { visualKeywords: visuals.keywords, visualUrls: visuals.urls },
@@ -512,6 +630,8 @@ const teach = async (req, res) => {
                         visualKeywords: cached.visualKeywords || [],
                         visualUrls:     cached.visualUrls     || [],
                         contentNodeId:  nodeId,
+                        keyPoints:      cached.keyPoints ? (typeof cached.keyPoints === 'string' ? JSON.parse(cached.keyPoints) : cached.keyPoints) : null,
+                        language:       cached.language,
                     });
                 }
 
@@ -591,8 +711,15 @@ const teach = async (req, res) => {
 
         // ── 4. Save to Cache (best-effort — DB failure just means no cache) ──
         const isErrorResponse = isErrorContent(fullContent);
+        const isApology = isApologyText(fullContent);
 
-        if (isLecture && fullContent.trim() && !isErrorResponse) {
+        // Abort cache save if apology or error detected
+        if (isLecture && (isErrorResponse || isApology)) {
+            console.error('[Cache] Apology or error detected, skipping cache save');
+            // Do not attempt to send a response here as streaming may have already completed.
+        }
+
+        if (isLecture && fullContent.trim() && !isErrorResponse && !isApology) {
             try {
                 const nodeId = explicitNodeId ?? await resolveContentNode({ subject, chapter, subtopic });
                 
@@ -618,7 +745,7 @@ const teach = async (req, res) => {
                     }
                 }
 
-                const visuals = await generateVisualAids(enrichedContent);
+                const visuals = await getOrGenerateVisuals(enrichedContent, subject, nodeId, langCode);
 
                 await prisma.lessonCache.upsert({
                     where: { contentNodeId_language: { contentNodeId: nodeId, language: langCode } },
@@ -681,7 +808,7 @@ const teach = async (req, res) => {
                                             console.error(`[Cache Warmup] Enrichment failed for lang=${bgLangCode}:`, enrichErr.message);
                                         }
                                     }
-                                    const bgVisuals = await generateVisualAids(bgEnrichedContent);
+                                    const bgVisuals = await getOrGenerateVisuals(bgEnrichedContent, subject, nodeId, bgLangCode);
                                     await prisma.lessonCache.upsert({
                                         where: { contentNodeId_language: { contentNodeId: nodeId, language: bgLangCode } },
                                         update: { lessonText: bgEnrichedContent, visualKeywords: bgVisuals.keywords, visualUrls: bgVisuals.urls, status: 'generated' },
@@ -818,4 +945,94 @@ const preGenerate = async (req, res) => {
     }
 };
 
-module.exports = { teach, preGenerate };
+const getKeypointsOnly = async (req, res) => {
+    try {
+        const { subtopicId, language, lessonText } = req.body;
+
+        if (!subtopicId || !language) {
+            return res.status(400).json({ error: 'subtopicId and language are required.' });
+        }
+
+        const langMap = {
+            'english': 'en', 'tamil': 'ta', 'telugu': 'te', 
+            'malayalam': 'ml', 'kannada': 'kn', 'hindi': 'hi',
+            'en': 'en', 'ta': 'ta', 'te': 'te', 'ml': 'ml', 'kn': 'kn', 'hi': 'hi'
+        };
+        const langCode = langMap[language.toLowerCase()] || 'en';
+        const contentNodeId = parseInt(subtopicId);
+
+        // 1. Checks DB for existing keypoints
+        const cached = await prisma.lessonCache.findUnique({
+            where: { contentNodeId_language: { contentNodeId, language: langCode } }
+        });
+
+        if (cached && cached.keyPoints) {
+            let keypointsList = cached.keyPoints;
+            if (typeof keypointsList === 'string') {
+                try {
+                    keypointsList = JSON.parse(keypointsList);
+                } catch (e) {}
+            }
+            console.log(`[Keypoints API] Cache HIT for nodeId=${contentNodeId} lang=${langCode}`);
+            return res.json({ keyPoints: keypointsList, source: 'cache' });
+        }
+
+        // 2. If null -> generate using language-specific prompt
+        console.log(`[Keypoints API] Cache MISS or keyPoints is null for nodeId=${contentNodeId} lang=${langCode}. Generating...`);
+        const textToUse = lessonText || (cached ? cached.lessonText : "");
+        if (!textToUse) {
+            return res.status(400).json({ error: 'lessonText is required to generate keypoints because cache was not found.' });
+        }
+
+        try {
+            const generatedKeypoints = await generateKeypointsOnly(language, textToUse);
+
+            // 3. Save to DB
+            if (cached) {
+                await prisma.lessonCache.update({
+                    where: { id: cached.id },
+                    data: { keyPoints: generatedKeypoints }
+                });
+            } else {
+                await prisma.lessonCache.create({
+                    data: {
+                        contentNodeId,
+                        language: langCode,
+                        lessonText: textToUse,
+                        keyPoints: generatedKeypoints,
+                        status: 'generated'
+                    }
+                });
+            }
+
+            console.log(`[Keypoints API] Generated and saved for nodeId=${contentNodeId} lang=${langCode}`);
+            return res.json({ keyPoints: generatedKeypoints, source: 'generated' });
+
+        } catch (err) {
+            console.warn(`[Keypoints API] Failed to generate keypoints for nodeId=${contentNodeId} lang=${langCode}. Falling back to English keypoints...`, err);
+            // 4. If ALL keypoint generation fails: Fall back to English keypoints from English cache
+            try {
+                const enCache = await prisma.lessonCache.findUnique({
+                    where: { contentNodeId_language: { contentNodeId, language: 'en' }}
+                });
+                if (enCache && enCache.keyPoints) {
+                    let enKeypointsList = enCache.keyPoints;
+                    if (typeof enKeypointsList === 'string') {
+                        enKeypointsList = JSON.parse(enKeypointsList);
+                    }
+                    console.log(`[Keypoints API] Successfully fell back to English keypoints for nodeId=${contentNodeId}`);
+                    return res.json({ keyPoints: enKeypointsList, source: 'english-fallback' });
+                }
+            } catch (fallbackErr) {
+                console.error(`[Keypoints API] English fallback failed:`, fallbackErr);
+            }
+            return res.json({ keyPoints: [], source: 'failed' });
+        }
+
+    } catch (err) {
+        console.error('getKeypointsOnly error:', err);
+        return res.status(500).json({ error: err.message });
+    }
+};
+
+module.exports = { teach, preGenerate, getKeypointsOnly };

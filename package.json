@@ -16,7 +16,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "nodemon --watch . --watch ../ai -e js,ts server.js"
+    "dev": "nodemon --watch . --watch ../lms-ai -e js,ts server.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.975.0",

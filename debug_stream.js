@@ -1,7 +1,7 @@
 require('ts-node/register');
 const path = require('path');
-require('dotenv').config({ path: path.join(__dirname, '../ai/.env') });
-const { getTeachingResponseStream } = require('../ai/services/teach');
+require('dotenv').config({ path: path.join(__dirname, '../lms-ai/.env') });
+const { getTeachingResponseStream } = require('../lms-ai/services/teach');
 
 async function test() {
     try {

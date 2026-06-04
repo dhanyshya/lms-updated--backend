@@ -1,5 +1,5 @@
 const path = require('path');
-require('dotenv').config({ path: path.join(__dirname, '../ai/.env') });
+require('dotenv').config({ path: path.join(__dirname, '../lms-ai/.env') });
 const { extractChaptersFromPdfUrl } = require('./src/services/ai-syllabus.service');
 const fs = require('fs');
 

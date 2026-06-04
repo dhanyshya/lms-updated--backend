@@ -1,5 +1,7 @@
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
+const { GoogleGenerativeAI } = require("@google/generative-ai");
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
 // Get all tests for a student
 exports.getStudentTests = async (req, res) => {
@@ -212,5 +214,145 @@ exports.getDetailedResults = async (req, res) => {
         console.error('Error fetching detailed results:', error);
         res.status(500).json({ error: 'Failed to fetch detailed results' });
     }
+};
+
+// ------------------------------------------------------------
+// Generate test questions from a video URL (placeholder logic)
+// ------------------------------------------------------------
+exports.generateFromVideo = async (req, res) => {
+  try {
+    const { videoUrl, subject, chapter, subtopic, language } = req.body;
+    if (!videoUrl) {
+      return res.status(400).json({ error: 'videoUrl is required' });
+    }
+
+    // Placeholder: create simple mock questions using supplied metadata.
+    const mockQuestions = [
+      {
+        questionId: 1,
+        text: `What key topic does the video about "${chapter}" cover?`,
+        options: ['Option A', 'Option B', 'Option C', 'Option D'],
+        correctAnswer: 'Option A',
+      },
+      {
+        questionId: 2,
+        text: `Summarize the main point of the video segment on "${subtopic}".`,
+        options: [],
+        correctAnswer: '',
+      },
+    ];
+
+    // Respond in the shape the frontend expects.
+    res.json({
+      testId: null,
+      videoUrl,
+      questions: mockQuestions,
+      message: 'Mock video‑based test generated.',
+    });
+  } catch (err) {
+    console.error('[Video Test Generation] Error:', err);
+    res.status(500).json({ error: 'Failed to generate test from video' });
+  }
+};
+
+// ------------------------------------------------------------
+// Generate test questions automatically using AI based on topic/video script
+// ------------------------------------------------------------
+exports.generateFromTopic = async (req, res) => {
+  try {
+    const { subject, chapter, subtopic, language } = req.body;
+    
+    // Pull the lesson script from LessonCache if it exists for this topic
+    let lessonContext = "";
+    try {
+      const slugify = (str) => (str || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').substring(0, 80);
+      const searchSlug = slugify(subtopic || chapter);
+      
+      const node = await prisma.contentNode.findFirst({
+        where: { slug: searchSlug }
+      });
+      
+      if (node) {
+        const cache = await prisma.lessonCache.findFirst({
+          where: { contentNodeId: node.id }
+        });
+        if (cache && cache.lessonText) {
+          lessonContext = cache.lessonText.substring(0, 4000); // Send up to 4000 chars of the lesson to AI
+        }
+      }
+    } catch (e) {
+      console.log('Could not fetch lesson context for test generation', e);
+    }
+
+    const isTamil = language === 'tamil' || language === 'ta';
+    
+    const prompt = `You are an expert teacher creating a multiple choice test.
+Subject: ${subject}
+Chapter: ${chapter}
+Topic: ${subtopic || chapter}
+
+${lessonContext ? `Here is the transcript of the video lesson taught to the student. Base your questions heavily on this content:\n${lessonContext}\n` : ''}
+
+Generate exactly 5 multiple choice questions about this topic. 
+${isTamil ? "CRITICAL: The generated questions, options, and correctAnswer MUST be in Tamil language." : "The questions MUST be in English."}
+
+Return ONLY a valid JSON object with the exact structure below (no markdown, no backticks, no comments):
+{
+  "questions": [
+    {
+      "questionId": 1,
+      "text": "Question text here?",
+      "options": ["Option A", "Option B", "Option C", "Option D"],
+      "correctAnswer": "Option A"
+    }
+  ]
+}
+`;
+
+    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${process.env.GROQ_API_KEY}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model: "llama-3.1-8b-instant", // Using 8b model to avoid TPD quota limits of 70b
+        messages: [{ role: "user", content: prompt }],
+        response_format: { type: "json_object" }
+      })
+    });
+
+    if (!response.ok) {
+      const errTxt = await response.text();
+      throw new Error(`Groq API Error: ${response.status} ${errTxt}`);
+    }
+
+    const result = await response.json();
+    let text = result.choices[0]?.message?.content || "";
+    if (text.startsWith('```')) {
+      text = text.replace(/```json\n?/g, '').replace(/```\n?/g, '');
+    }
+    
+    const parsed = JSON.parse(text);
+    if (!parsed.questions || parsed.questions.length === 0) {
+      throw new Error("AI returned empty questions");
+    }
+
+    // Ensure questionIds are set
+    const questions = parsed.questions.map((q, idx) => ({
+      ...q,
+      questionId: idx + 1
+    }));
+
+    res.json({
+      testId: null,
+      questions,
+      message: 'AI generated test successfully.'
+    });
+
+  } catch (err) {
+    console.error('[Test Gen] AI Generation Error:', err);
+    res.status(500).json({ error: 'Failed to generate test questions using AI', details: err.message });
+  }
 };
 

@@ -377,6 +377,7 @@ model LessonCache {
   audioUrl       String?     @map("audio_url")
   visualUrls     Json?       @map("visual_urls")
   visualKeywords Json?       @map("visual_keywords")
+  keyPoints      Json?       @map("key_points")
   status         String      @default("generated")
   generatedAt    DateTime    @default(now()) @map("generated_at")
 

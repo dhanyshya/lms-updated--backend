@@ -6,7 +6,7 @@
  */
 
 require('ts-node/register');
-require('dotenv').config({ path: require('path').join(__dirname, '../../ai/.env') });
+require('dotenv').config({ path: require('path').join(__dirname, '../../lms-ai/.env') });
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 const { teach, preGenerate } = require('../src/controllers/teach.controller');

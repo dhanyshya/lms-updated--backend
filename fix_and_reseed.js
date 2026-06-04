@@ -1,5 +1,5 @@
 const path = require('path');
-require('dotenv').config({ path: path.join(__dirname, '../ai/.env') });
+require('dotenv').config({ path: path.join(__dirname, '../lms-ai/.env') });
 require('dotenv').config();
 
 const { PrismaClient } = require('@prisma/client');

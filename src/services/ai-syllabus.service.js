@@ -1,5 +1,5 @@
 const path = require('path');
-require('dotenv').config({ path: path.join(__dirname, '../../../ai/.env') });
+require('dotenv').config({ path: path.join(__dirname, '../../../lms-ai/.env') });
 const PDFParser = require("pdf2json");
 const axios = require('axios');
 const { S3Client, GetObjectCommand } = require('@aws-sdk/client-s3');

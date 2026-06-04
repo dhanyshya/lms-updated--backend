@@ -1,4 +1,4 @@
-require('dotenv').config({ path: require('path').join(__dirname, '../ai/.env') });
+require('dotenv').config({ path: require('path').join(__dirname, '../lms-ai/.env') });
 
 const GROQ_API_KEY = process.env.GROQ_API_KEY;
 

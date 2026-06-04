@@ -1,5 +1,5 @@
 require('dotenv').config({ path: require('path').join(__dirname, '../../backend/.env') });
-const { getTeachingResponseStream } = require('../../ai/services/teach');
+const { getTeachingResponseStream } = require('../../lms-ai/services/teach');
 
 async function testStream() {
     console.log('--- Starting getTeachingResponseStream Diagnostic Test ---');

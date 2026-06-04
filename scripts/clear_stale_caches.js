@@ -3,7 +3,7 @@
  * Deletes all LessonCache rows that are NOT valid JSONL.
  * The backend will re-generate them fresh (as JSONL) on next page load.
  */
-require('dotenv').config({ path: require('path').join(__dirname, '../../ai/.env') });
+require('dotenv').config({ path: require('path').join(__dirname, '../../lms-ai/.env') });
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 

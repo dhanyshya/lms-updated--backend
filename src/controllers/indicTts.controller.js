@@ -2,7 +2,7 @@ const { execFile } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 
-const INDIC_TTS_SCRIPT = path.join(__dirname, '../../../ai/services/indic_tts.py');
+const INDIC_TTS_SCRIPT = path.join(__dirname, '../../../lms-ai/services/indic_tts.py');
 const AUDIO_DIR = path.join(__dirname, '../../public/audio/indic');
 
 // Ensure indic audio directory exists
